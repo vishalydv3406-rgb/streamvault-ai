@@ -1,2 +1,51 @@
-# streamvault-ai
-Resumable uploads, adaptive HLS and DASH packaging, signed playback and timestamped lecture search with local Qwen.
+# StreamVault AI
+
+**Try the demo** &mdash; Choose Explore sample lessons and search for closures. The result at 00:12 opens the explanation. Samples are generated from source. The hosted profile runs keyword search and direct transcript excerpts without a model. Install Ollama locally for Qwen.
+
+[Benchmarks](BENCHMARKS.md) | [Security and limits](SECURITY.md)
+
+A local, single-host video workspace. Tested with Node 24.13, Chrome and Windows x64. Use trusted videos only. This version is for development and demonstrations.
+
+## Start here
+
+On this Windows machine, double-click **Start-StreamVault.cmd**. For local Qwen, close that server and use **Start-With-AI.cmd** instead. Keep the terminal open. Both launchers open http://127.0.0.1:4390 after setup. Press Ctrl+C to stop. Do not run both simultaneously.
+
+From a fresh checkout, install Node 24, run `npm ci`, then `npm start`. An online npm registry or a populated cache is needed to install dependencies. On Windows run npm run demo with Chrome and Windows Speech installed to generate sample media before running tests. The Docker build generates its own samples from the checked-in captions. Use current system FFmpeg via the FFMPEG environment variable if available. The cached installer supplies an old build for offline development.
+
+1. Create a local account using any email-shaped identifier and an eight-character or longer password. There is no email verification or password recovery.
+2. Click **Load sample lessons**. The Workers page shows actual FFmpeg jobs. Return to Library once Scope & closures is ready.
+3. Search **Where are closures explained?**. Choose the result at 00:12. Press play.
+4. Save a moment, add a note and visit Analytics. The player displays the most recent position when reopened.
+5. Try Upload video with a trusted MP4. Pause during transfer. After a page reload select the same file again. Previously uploaded chunks are checked against the file.
+6. For your own video, import a timed SRT or WebVTT subtitle file in the player. Loading a new file replaces previous captions. The sample lessons have original captions and Windows-synthesized speech.
+
+## Optional AI
+
+Run `npm run ai` for a local Ollama endpoint. The launcher uses a running localhost service or starts Ollama when installed. It does not download models. The default is qwen3:4b. Set CHAT_MODEL to change it. Without a model, search falls back to literal caption terms with simple suffix normalization and Ask shows matching excerpts. With Qwen, Ask returns a model answer plus selected source moments. Check claims against the transcript. Study generates a short guide with a recall question per 40 cues and exports Markdown.
+
+Optional EMBED_MODEL enables Ollama /api/embed with an installed embedding model. Vectors are cached in memory. Without embeddings the model sees at most 45 keyword-ranked cues per query. This limits recall on long videos. The Chapters tab uses cue times, not topic inference. Model requests time out after 180 seconds. Keep OLLAMA_URL private. Text excerpts are sent to this configured server.
+
+For speech install faster-whisper in a compatible Python environment, set PYTHON to that executable and WHISPER_MODEL to a local model directory or model name. Model names may require an initial download. Processing runs after media becomes ready. Set OCR=1 with tesseract installed for screen text at eight-second intervals. The sample transcript was supplied rather than transcribed.
+
+## Architecture
+
+React and TypeScript bundle through esbuild. A Node HTTP process handles accounts, sessions, uploads, media authorization, search and reporting. SQLite WAL stores metadata and the durable queue. Files are under DATA_DIR (default data). Each atomic claim gets a new output directory, a heartbeat, and FFmpeg subprocesses. Stale encoding leases expire after 60 seconds. WORKERS controls local concurrency. Do not share the database across machines. Source files are retained. Allow disk space for parts, assembly and outputs.
+
+The client uses three upload lanes, 8 MiB parts and per-part SHA-256. The server reconciles saved parts by account, size and file fingerprint. The maximum accepted size is 64 GiB. Playback uses HLS with fragmented MP4, a small Media Source Extensions reader and native HLS where available. FFmpeg also emits a DASH manifest. The UI plays HLS. Manual quality changes affect upcoming unbuffered segments on MSE. Native playback may choose its own quality.
+
+## Run checks
+
+- npm test — browser journey, upload checks, permissions and playback. Requires Chrome on Windows or Playwright Chromium elsewhere.
+- npm run benchmark — 8 GiB fixture. Reserve at least 20 GiB free space. Successful runs remove generated large media.
+- node tests/scale.js — compare 1, 2 and 4 concurrent slots.
+- node scripts/ai.js --test — Qwen retrieval smoke test with the local model.
+- npm run demo — regenerate the three included media samples on Windows with Chrome and System.Speech.
+
+Test databases and screenshots go into new test-vault-* folders. The AI smoke test uses trial-ai. Do not use these locations for user data.
+
+## Deployment status
+
+Dockerfile and compose.yaml are local alternatives, unverified on this host. Run docker compose up --build. For Whisper set build variable WHISPER=1 and WHISPER_MODEL=small. To reach a local model from Docker Desktop configure OLLAMA_URL appropriately. The database and sources persist in the vault volume.
+
+This is a personal workspace per account. It does not implement organizations, team roles, OAuth, MFA, billing, public sharing, commercial DRM, multi-host queues, object storage, CDN delivery, Qdrant, full watch-interval metrics, advanced anomaly models, cloud infrastructure, production monitoring or hosted deployment. The hosting profile activates with RENDER or DEMO_MODE=1. It uses HTTPS, limits uploads to 64 MiB and five minutes, encodes uploads up to 720p and removes videos after six hours. Ephemeral storage can reset at any time. No paid services were provisioned. See SECURITY.md before considering network exposure.
+

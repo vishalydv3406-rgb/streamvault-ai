@@ -1,0 +1,11 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:12.000
+TCP delivers an ordered stream of bytes between two endpoints. Each connection maintains its own state.
+
+00:00:12.000 --> 00:00:24.000
+Sequence numbers identify byte positions. Acknowledgements tell the sender how much data has arrived in order.
+
+00:00:24.000 --> 00:00:36.000
+If a segment disappears, the sender can retransmit it. The receiver reorders the bytes before delivery.
+

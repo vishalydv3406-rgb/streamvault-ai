@@ -1,0 +1,11 @@
+node_modules/
+.cache/
+data/
+trial*/
+test-vault-*/
+.env*
+*.zip
+public/app.*
+*.log
+__pycache__/
+

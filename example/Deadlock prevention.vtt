@@ -1,0 +1,11 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:12.000
+A deadlock occurs when tasks wait indefinitely for resources held by each other.
+
+00:00:12.000 --> 00:00:24.000
+Deadlock requires mutual exclusion, hold and wait, no preemption, and circular wait.
+
+00:00:24.000 --> 00:00:36.000
+To prevent circular wait, assign every lock a rank. Require all tasks to acquire locks in increasing order.
+

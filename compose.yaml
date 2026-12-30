@@ -1,0 +1,26 @@
+services:
+  streamvault:
+    build:
+      context: .
+      args:
+        WHISPER: ${WHISPER:-0}
+    ports:
+      - "127.0.0.1:4390:4390"
+    environment:
+      WORKERS: ${WORKERS:-1}
+      WHISPER_MODEL: ${WHISPER_MODEL:-}
+      OLLAMA_URL: ${OLLAMA_URL:-}
+      CHAT_MODEL: ${CHAT_MODEL:-qwen3:4b}
+      EMBED_MODEL: ${EMBED_MODEL:-}
+      OCR: "1"
+    volumes:
+      - vault:/app/data
+      - models:/home/node/.cache
+    mem_limit: 6g
+    cpus: 4
+    security_opt:
+      - no-new-privileges:true
+volumes:
+  vault:
+  models:
+

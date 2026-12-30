@@ -1,0 +1,17 @@
+FROM node:24-bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg tesseract-ocr python3 python3-pil fonts-dejavu-core espeak python3-venv && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --no-audit --no-fund
+ARG WHISPER=0
+RUN if [ "$WHISPER" = "1" ]; then python3 -m venv /opt/stt && /opt/stt/bin/pip install --no-cache-dir faster-whisper; fi
+ENV HOST=0.0.0.0 FFMPEG=/usr/bin/ffmpeg PYTHON=/opt/stt/bin/python
+COPY scripts/lessons.py scripts/package-samples.js scripts/
+COPY example/*.vtt example/
+COPY db.js worker.js ./
+RUN python3 scripts/lessons.py && node scripts/package-samples.js && rm -rf /app/build-queue
+COPY . .
+RUN npm run build && mkdir -p /app/data && chown node:node /app/data
+USER node
+EXPOSE 4390
+CMD ["node","server.js"]

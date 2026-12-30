@@ -1,0 +1,11 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:12.000
+Scope determines where a variable is available. A name declared inside a function stays local to that function.
+
+00:00:12.000 --> 00:00:24.000
+A closure lets a function keep access to variables from the surrounding scope, even after the outer function returns.
+
+00:00:24.000 --> 00:00:36.000
+For example, a counter can return an increment function. Every call updates the same private count.
+
