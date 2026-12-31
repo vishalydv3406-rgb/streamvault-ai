@@ -284,7 +284,10 @@ function Finder({ open, id, initial = "", ask = false }) {
     </>
   );
 }
-function Watch({ v, at, user, refresh }) {
+function Watch({ v, at, user, refresh, speechEnabled }) {
+  const [lang, language] = state("auto"),
+    [term, filterText] = state("");
+  const processing = v.ai === "Transcribing" || v.ai.startsWith("Queued:");
   let ref = useRef(null),
     quality = useRef(-1),
     [tab, T] = state("Transcript"),
@@ -304,7 +307,15 @@ function Watch({ v, at, user, refresh }) {
     ref.current.play().catch(() => {});
   }
   effect(() => {
-    load();
+    let active = true;
+    api("details/" + id).then((result) => {
+      if (active) D(result);
+    });
+    return () => {
+      active = false;
+    };
+  }, [id, v.ai]);
+  effect(() => {
     let el = ref.current,
       closed = false,
       dispose,
@@ -410,6 +421,8 @@ function Watch({ v, at, user, refresh }) {
           <video controls ref={ref} poster={"/poster/" + id} playsInline>
             {data.cues.length > 0 && (
               <track
+                key={v.ai + data.cues.length}
+                default
                 kind="subtitles"
                 label="Transcript"
                 src={"/captions/" + id + "?n=" + data.cues.length}
@@ -492,9 +505,17 @@ function Watch({ v, at, user, refresh }) {
             />
           </label>
           {!!data.cues.length && (
-            <a download={v.title + ".vtt"} href={"/captions/" + id}>
-              <Download /> VTT
-            </a>
+            <>
+              <a download={v.title + ".txt"} href={"/text/" + id}>
+                <Download /> TXT
+              </a>
+              <a download={v.title + ".srt"} href={"/srt/" + id}>
+                <Download /> SRT
+              </a>
+              <a download={v.title + ".vtt"} href={"/captions/" + id}>
+                <Download /> VTT
+              </a>
+            </>
           )}
         </div>
       </div>
@@ -554,9 +575,77 @@ function Watch({ v, at, user, refresh }) {
           <>
             {tab === "Chapters" && <p>Sections by time · Opening lines</p>}
             {!data.cues.length && (
-              <p>{v.ai}. Import timed subtitles to enable search.</p>
+              <p role="status">
+                {processing
+                  ? v.ai === "Transcribing"
+                    ? "Converting audio to text. The transcript will appear here automatically."
+                    : "Transcript queued. You can watch while it processes."
+                  : v.ai +
+                    ". " +
+                    (v.ai === "No audio track"
+                      ? "This file has no audio stream."
+                      : "Try a language below or import SRT / VTT.")}
+              </p>
             )}
-            {(tab === "Chapters" ? chapters : data.cues).map((x, i) => (
+            {tab === "Transcript" &&
+              speechEnabled &&
+              v.fingerprint &&
+              !processing &&
+              !["No audio track", "Provided", "Restored"].includes(v.ai) && (
+                <div className="row">
+                  <select
+                    aria-label="Speech language"
+                    value={lang}
+                    onChange={(e) => language(e.target.value)}
+                  >
+                    {Object.entries({
+                      auto: "Detect language",
+                      en: "English",
+                      hi: "Hindi",
+                      ta: "Tamil",
+                      te: "Telugu",
+                      bn: "Bengali",
+                      mr: "Marathi",
+                      gu: "Gujarati",
+                      ur: "Urdu",
+                      es: "Spanish",
+                      fr: "French",
+                      de: "German",
+                      ja: "Japanese",
+                      zh: "Chinese",
+                      ko: "Korean",
+                      pt: "Portuguese",
+                      ar: "Arabic",
+                    }).map(([code, label]) => (
+                      <option value={code} key={code}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    onClick={async () => {
+                      await api("transcribe/" + id, { language: lang });
+                      refresh();
+                    }}
+                  >
+                    Transcribe again
+                  </button>
+                </div>
+              )}
+            {tab === "Transcript" && data.cues.length > 0 && (
+              <input
+                aria-label="Find in transcript"
+                placeholder="Find in transcript"
+                value={term}
+                onChange={(e) => filterText(e.target.value)}
+              />
+            )}
+            {(tab === "Chapters"
+              ? chapters
+              : data.cues.filter((x) =>
+                  x.text.toLowerCase().includes(term.toLowerCase()),
+                )
+            ).map((x, i) => (
               <button
                 key={i}
                 className={
@@ -914,7 +1003,16 @@ function App() {
                             <div className="grow">
                               <strong>{x.title}</strong>
                               <p>
-                                {JSON.parse(x.levels).at(-1)}p · {x.views} plays
+                                {JSON.parse(x.levels).at(-1)}p · {x.views} plays{" "}
+                                {x.fingerprint && (
+                                  <>
+                                    {" "}
+                                    /{" "}
+                                    {x.ai.startsWith("Queued:")
+                                      ? "Transcript queued"
+                                      : x.ai}
+                                  </>
+                                )}
                                 · {bytes(x.size)}
                               </p>
                             </div>
@@ -959,6 +1057,29 @@ function App() {
                 </p>
                 {samples}
               </div>
+              {d.speechEnabled && (
+                <article>
+                  <strong>Automatic transcripts</strong>
+                  <p>
+                    Audio is transcribed after encoding. Open the video to read,
+                    search or download TXT, SRT and VTT. If language detection
+                    is off, select a language in Transcript and retry.
+                  </p>
+                  <button
+                    onClick={async () => {
+                      const r = await fetch("/voice-check");
+                      if (!r.ok) throw Error("Test clip unavailable");
+                      files([
+                        new File([await r.blob()], "Speech test.mp4", {
+                          type: "video/mp4",
+                        }),
+                      ]);
+                    }}
+                  >
+                    Upload a speech test without subtitles
+                  </button>
+                </article>
+              )}
               {d.cloud && (
                 <>
                   <Cloud
@@ -1010,6 +1131,7 @@ function App() {
               v={v}
               at={selected.at || 0}
               user={d.email}
+              speechEnabled={d.speechEnabled}
               refresh={refresh}
             />
           )}

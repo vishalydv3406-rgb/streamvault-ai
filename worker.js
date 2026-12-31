@@ -202,7 +202,15 @@ async function processVideo(v, offload) {
         )
           throw Error("Invalid HLS reference " + f);
     }
-    update("status='Ready',progress=100,error=NULL");
+    const autoSpeech =
+      process.env.SPEECH_CLI &&
+      process.env.SPEECH_MODEL &&
+      !process.env.WHISPER_MODEL &&
+      v.fingerprint;
+    update(
+      "status='Ready',progress=100,error=NULL,ai=case when ai='No captions' then ? else ai end",
+      !audio ? "No audio track" : autoSpeech ? "Queued:auto" : "No captions",
+    );
     if (process.env.OCR === "1") {
       try {
         await exec(ff, [

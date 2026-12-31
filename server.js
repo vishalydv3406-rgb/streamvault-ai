@@ -1,6 +1,7 @@
 import { sign as signRequest } from "node:crypto";
 import { vault } from "./cloud/store.js";
 const cloud = Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+import { languages, speechEnabled } from "./speech.js";
 import http from "node:http";
 import { spawn } from "node:child_process";
 import {
@@ -200,6 +201,7 @@ http
         return send({
           ok: one("select 1 ok").ok === 1,
           hosted,
+          speechEnabled,
           remote: Boolean(endpoint),
           cloud,
           release: process.env.RENDER_GIT_COMMIT?.slice(0, 8),
@@ -299,6 +301,8 @@ http
       }
       check(user, "Sign in required", 401);
       let owner = user.id;
+      if (p === "/voice-check" && method === "GET" && speechEnabled)
+        return file("voice-check.mp4");
       if (p === "/demo-clip" && method === "GET") return file("demo-clip.mp4");
       if (p === "/vault" || p.startsWith("/vault/")) {
         check(
@@ -337,6 +341,7 @@ from videos v where owner=? order by created desc`,
         return send({
           videos,
           email: user.email,
+          speechEnabled,
           cloud,
           chunk,
           workers: Number(process.env.WORKERS || 1),
@@ -513,6 +518,37 @@ from videos v where owner=? order by created desc`,
           ),
           notes: all("select * from notes where video=? order by start", id),
         });
+      if ((action === "text" || action === "srt") && method === "GET") {
+        const rows = all(
+          "select start,end,text from cues where video=? order by start",
+          id,
+        );
+        res.setHeader("Content-Type", "text/plain; charset=utf-8");
+        res.setHeader(
+          "Content-Disposition",
+          'attachment; filename="transcript.' +
+            (action === "srt" ? "srt" : "txt") +
+            '"',
+        );
+        const timestamp = (n) => stamp(n).replace(".", ",");
+        return res.end(
+          rows
+            .map((r, i) =>
+              action === "text"
+                ? r.text
+                : i +
+                  1 +
+                  "\n" +
+                  timestamp(r.start) +
+                  " --> " +
+                  timestamp(r.end) +
+                  "\n" +
+                  r.text +
+                  "\n",
+            )
+            .join("\n"),
+        );
+      }
       if (action === "captions" && method === "GET") {
         res.setHeader("Content-Type", "text/vtt; charset=utf-8");
         return res.end(
@@ -658,6 +694,30 @@ from videos v where owner=? order by created desc`,
             id,
           );
           break;
+        case "transcribe": {
+          check(
+            speechEnabled &&
+              v.fingerprint &&
+              v.status === "Ready" &&
+              languages.includes(b.language),
+            "Speech recognition unavailable",
+            400,
+          );
+          check(
+            !v.ai.startsWith("Queued:") &&
+              v.ai !== "Transcribing" &&
+              v.ai !== "No audio track",
+            "Cannot start speech task",
+            409,
+          );
+          check(
+            v.ai !== "Provided" && v.ai !== "Restored",
+            "Your imported transcript is protected",
+            409,
+          );
+          run("update videos set ai=? where id=?", "Queued:" + b.language, id);
+          break;
+        }
         case "captions": {
           let rows = parse(String(b.text));
           check(
