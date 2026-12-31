@@ -16,6 +16,60 @@ import { root, one, all, run, chunk, setCues, transaction } from "./db.js";
 import { parse, stamp, search, study } from "./search.js";
 import "./worker.js";
 const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+let generating = false,
+  requests = [];
+async function generate(result, q, owner) {
+  const now = Date.now();
+  requests = requests.filter((r) => now - r.time < 3600000);
+  if (
+    generating ||
+    requests.length >= 60 ||
+    requests.filter((r) => r.owner === owner && now - r.time < 60000).length >=
+      5
+  ) {
+    result.notice = "AI is busy. Showing matched excerpts.";
+    return;
+  }
+  generating = true;
+  requests.push({ time: now, owner });
+  try {
+    const body = JSON.stringify({
+      question: q.slice(0, 220),
+      evidence: result.hits
+        .slice(0, 3)
+        .map((x) => x.text)
+        .join(" ")
+        .slice(0, 850),
+    });
+    const ts = String(Math.floor(now / 1000));
+    const proof = signRequest(
+      null,
+      Buffer.from(ts + "." + body),
+      privateKey,
+    ).toString("base64");
+    const r = await fetch("https://sv-inference-v3406.onrender.com/answer", {
+      method: "POST",
+      headers: {
+        "X-Time": ts,
+        "X-Proof": proof,
+        "Content-Type": "application/json",
+      },
+      body,
+      signal: AbortSignal.timeout(95000),
+      redirect: "error",
+    });
+    if (!r.ok) throw Error(String(r.status));
+    const { answer } = await r.json();
+    if (typeof answer !== "string" || !answer.trim()) throw Error("empty");
+    result.answer = answer;
+    result.model = "SmolLM2";
+  } catch (e) {
+    console.warn("Inference unavailable", e.message);
+    result.notice = "AI unavailable. Showing matched excerpts.";
+  } finally {
+    generating = false;
+  }
+}
 const samples = ["Deadlock prevention", "Inside TCP", "Scope & closures"];
 const secret = randomBytes(32),
   derive = promisify(scrypt);
@@ -86,7 +140,7 @@ http
       res.setHeader("X-Content-Type-Options", "nosniff");
       res.setHeader(
         "Content-Security-Policy",
-        "default-src 'self'; media-src 'self' blob:; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'",
+        "default-src 'self'; media-src 'self' blob:; connect-src 'self' https://sv-lessons-v3406.onrender.com; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'",
       );
       if (req.headers.origin)
         check(
@@ -289,7 +343,16 @@ from videos v where owner=? order by created desc`,
           "Invalid query",
           400,
         );
-        return send(await search(owner, b));
+        const result = await search(owner, b);
+        if (
+          process.env.RENDER &&
+          b.ask &&
+          b.cloud &&
+          result.hits.length &&
+          !result.answer
+        )
+          await generate(result, b.q, owner);
+        return send(result);
       }
       if (p === "/samples" && method === "POST") {
         for (let f of fs
@@ -565,7 +628,14 @@ from videos v where owner=? order by created desc`,
             "/media/" + id + "/",
             300,
           );
-          return send({ key, levels: JSON.parse(v.levels) });
+          const index = samples.indexOf(v.title);
+          const cdn =
+            process.env.RENDER && !v.fingerprint && index >= 0
+              ? "https://sv-lessons-v3406.onrender.com/lessons-v1/" +
+                index +
+                "/"
+              : null;
+          return send({ key, cdn, levels: JSON.parse(v.levels) });
         }
         case "beat": {
           let row = one(

@@ -180,12 +180,13 @@ function Auth({ refresh }) {
 function Finder({ open, id, initial = "", ask = false }) {
   let [result, set] = state(null),
     [q, Q] = state(initial),
+    [cloud, Cloud] = state(false),
     [busy, B] = state(false);
   async function find() {
     if (!q.trim() || busy) return;
     B(true);
     try {
-      set(await api("search", { q, video: id, ask }));
+      set(await api("search", { q, video: id, ask, cloud }));
     } finally {
       B(false);
     }
@@ -211,16 +212,41 @@ function Finder({ open, id, initial = "", ask = false }) {
           }
         />
         <button disabled={busy} className="primary">
-          {busy ? "Searching…" : ask ? "Ask" : "Search"}
+          {busy
+            ? cloud
+              ? "Asking AI..."
+              : "Searching..."
+            : ask
+              ? "Ask"
+              : "Search"}
         </button>
       </form>
+      {hosted && ask && (
+        <label>
+          <input
+            type="checkbox"
+            checked={cloud}
+            onChange={(e) => Cloud(e.target.checked)}
+          />{" "}
+          Ask SmolLM2 using your question and up to three matching excerpts. The
+          free worker may take a minute to wake.
+        </label>
+      )}
       {result ? (
         <>
           <p>
             {result.semantic ? "Model-assisted search" : "Keyword search"} ·{" "}
             {result.hits.length} matches
           </p>
-          {result.answer && <article>{result.answer}</article>}
+          {result.notice && <p>{result.notice}</p>}
+          {result.answer && (
+            <article>
+              {result.model && (
+                <p>{result.model} draft. Check against the captions below.</p>
+              )}
+              {result.answer}
+            </article>
+          )}
           {!result.hits.length && (
             <p>
               No matching caption evidence. Try a different term or add
@@ -263,6 +289,7 @@ function Watch({ v, at, user, refresh }) {
     [data, D] = state({ cues: [], notes: [] }),
     [pos, P] = state(at),
     [level, L] = state(0),
+    [edge, Edge] = state(false),
     [error, E] = state(""),
     [speed, S] = state(1);
   let id = v.id,
@@ -288,7 +315,7 @@ function Watch({ v, at, user, refresh }) {
       started = false,
       last = 0;
     api("play/" + id, {})
-      .then(({ key }) => {
+      .then(({ key, cdn }) => {
         if (closed) return;
         dispose = attach(
           el,
@@ -298,6 +325,8 @@ function Watch({ v, at, user, refresh }) {
           L,
           E,
           !v.fingerprint,
+          cdn,
+          Edge,
         );
         function beat() {
           let watched = played;
@@ -396,6 +425,7 @@ function Watch({ v, at, user, refresh }) {
         </div>
         {error && <p className="error">{error}</p>}
         <div className="row tools">
+          {edge && <span>Lesson CDN</span>}
           <select
             disabled={level < 0}
             aria-label="Quality"

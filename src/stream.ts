@@ -7,10 +7,29 @@ export function attach(
   report,
   fail,
   sample = false,
+  cdn = "",
+  delivery = (active: boolean) => {},
 ) {
   let stop = new AbortController(),
     signal = stop.signal;
   async function get(file: string) {
+    if (sample && cdn && /^[\w.-]+$/.test(file)) {
+      try {
+        const response = await fetch(cdn + file, {
+          credentials: "omit",
+          redirect: "error",
+          signal: AbortSignal.any([signal, AbortSignal.timeout(4500)]),
+        });
+        if (response.ok) {
+          if (cdn) delivery(true);
+          return response;
+        }
+      } catch {
+        if (signal.aborted) throw signal.reason;
+      }
+      cdn = "";
+      delivery(false);
+    }
     let r = await fetch(base + file, { signal });
     if (!r.ok)
       throw Error(
@@ -120,6 +139,7 @@ export function attach(
       return;
     }
     switched = true;
+    delivery(false);
     const position = video.currentTime || start,
       resume = !video.paused;
     stop.abort();
