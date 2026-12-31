@@ -678,7 +678,14 @@ function App() {
             {bytes(x.size)} ·{" "}
             {x.status === "Uploading"
               ? x.parts + " parts saved"
-              : x.error || x.worker?.slice(0, 8) || "Waiting"}{" "}
+              : x.error ||
+                (x.worker?.startsWith("edge-")
+                  ? "Remote FFmpeg"
+                  : x.worker?.startsWith("local-")
+                    ? "Local FFmpeg"
+                    : x.worker
+                      ? "Packaged sample"
+                      : "Waiting")}{" "}
           </p>
           {x.status === "Encoding" && <progress value={x.progress} max="100" />}
         </div>
@@ -952,7 +959,8 @@ function App() {
           {page === "Workers" && (
             <>
               <p>
-                {d.workers} local worker slots ·{" "}
+                {d.workers} local FFmpeg{" "}
+                {d.remote ? " + 1 remote FFmpeg (shared with AI)" : ""} ·{" "}
                 {videos.filter((x) => x.status === "Encoding").length} encoding
                 · {ready.length} ready
               </p>

@@ -1,3 +1,4 @@
+import { remote, endpoint } from "./remote.js";
 import { all, one, run, root, setCues } from "./db.js";
 import fs from "node:fs";
 import path from "node:path";
@@ -8,7 +9,8 @@ import { randomUUID } from "node:crypto";
 const hosted = Boolean(process.env.RENDER || process.env.DEMO_MODE);
 const ff = process.env.FFMPEG || installer.path;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-async function processVideo(v) {
+async function processVideo(v, offload) {
+  const cancellation = new AbortController();
   let dir = path.join(root, v.id),
     out = path.join(dir, v.worker);
   fs.mkdirSync(out, { recursive: true });
@@ -26,6 +28,7 @@ async function processVideo(v) {
     if (!update("heartbeat=?", Date.now())) {
       alive = false;
       active?.kill();
+      cancellation.abort();
     }
   }, 3000);
   function exec(bin, args, progress) {
@@ -169,9 +172,13 @@ async function processVideo(v) {
       "manifest.mpd",
     );
     update("duration=?,levels=?", duration, JSON.stringify(levels));
-    await exec(ff, args, (t) =>
-      update("progress=?", Math.min(99, Math.round((t / duration) * 100))),
-    );
+    if (offload) {
+      update("progress=5");
+      await remote(source, out, levels, audio, cancellation.signal);
+    } else
+      await exec(ff, args, (t) =>
+        update("progress=?", Math.min(99, Math.round((t / duration) * 100))),
+      );
     for (let name of [
       "manifest.mpd",
       "master.m3u8",
@@ -279,17 +286,23 @@ async function processVideo(v) {
     clearInterval(timer);
   }
 }
-async function loop() {
+async function loop(offload = false) {
   while (true) {
     let now = Date.now();
+    const eligible = offload
+      ? " and fingerprint is not null and size<=67108864 and attempts=0"
+      : "";
     let job = one(
-      "update videos set status='Encoding',worker=?,heartbeat=?,attempts=attempts+1,progress=0 where id=(select id from videos where status='Queued' or (status='Encoding' and heartbeat<?) order by created limit 1) returning *",
-      randomUUID(),
+      "update videos set status='Encoding',worker=?,heartbeat=?,attempts=attempts+1,progress=0 where id=(select id from videos where (status='Queued' or (status='Encoding' and heartbeat<?))" +
+        eligible +
+        " order by created limit 1) returning *",
+      (offload ? "edge-" : "local-") + randomUUID(),
       now,
       now - 60000,
     );
-    if (job) await processVideo(job);
-    else await sleep(650);
+    if (job) await processVideo(job, offload);
+    else await sleep(offload ? 350 : 650);
   }
 }
+if (endpoint) loop(true);
 for (let i = 0; i < Number(process.env.WORKERS || 1); i++) loop();

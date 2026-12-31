@@ -1,4 +1,4 @@
-import { generateKeyPairSync, sign as signRequest } from "node:crypto";
+import { sign as signRequest } from "node:crypto";
 import http from "node:http";
 import { spawn } from "node:child_process";
 import {
@@ -15,7 +15,7 @@ import path from "node:path";
 import { root, one, all, run, chunk, setCues, transaction } from "./db.js";
 import { parse, stamp, search, study } from "./search.js";
 import "./worker.js";
-const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+import { publicKey, privateKey, endpoint } from "./remote.js";
 let generating = false,
   requests = [];
 async function generate(result, q, owner) {
@@ -195,7 +195,12 @@ http
         return file("public-lessons.tar");
       }
       if (p === "/healthz")
-        return send({ ok: one("select 1 ok").ok === 1, hosted });
+        return send({
+          ok: one("select 1 ok").ok === 1,
+          hosted,
+          remote: Boolean(endpoint),
+          release: process.env.RENDER_GIT_COMMIT?.slice(0, 8),
+        });
       if (["/", "/app.js", "/app.css"].includes(p))
         return file("public" + (p === "/" ? "/index.html" : p));
       const cookies = Object.fromEntries(
@@ -312,6 +317,7 @@ from videos v where owner=? order by created desc`,
           email: user.email,
           chunk,
           workers: Number(process.env.WORKERS || 1),
+          remote: Boolean(endpoint),
           events: all(
             "select * from events where owner=? order by created desc limit 50",
             owner,
