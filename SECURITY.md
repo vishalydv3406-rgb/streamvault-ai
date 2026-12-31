@@ -11,6 +11,8 @@ The SQLite queue and local media directory assume a single trusted host. FFmpeg 
 The study and answer generators may make errors. Transcript contents are untrusted. Check citations. No model has tools or file access through the app.
 
 
+Cloud originals use the same browser archive format, with a random recovery key. The server receives a separate derived bearer capability to list, read and delete encrypted backups. Anyone holding the recovery key can recover the files. Anyone holding the capability can delete them. Protect both and the store token. Sessions and original uploads remain temporary. The remote encoder receives plaintext for processing and shares a single concurrency slot with AI. The shared size cap assumes one coordinator.
+
 Generated lessons are public assets. Only authenticated owners can export eligible original uploads through the source endpoint. Browser backups use a fresh 16-byte salt with PBKDF2-SHA256 (600,000 iterations) and AES-256-GCM with a random 12-byte IV. Encryption applies to the portable file. The main host processes plaintext. Protect the passphrase and verify recovery before discarding originals.
 
 The separate inference worker checks Ed25519 signatures on timestamps and request bodies against the main service public key over HTTPS. Restarting the app rotates this key. The worker caches it for 90 seconds. Results are untrusted text. The public demo has shared resource limits and should only receive test content.

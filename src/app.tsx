@@ -1,3 +1,4 @@
+import { Cloud, archive } from "./Cloud";
 import { Backup } from "./Backup";
 import React, { useState as state, useRef, useEffect as effect } from "react";
 import { createRoot } from "react-dom/client";
@@ -582,6 +583,14 @@ function App() {
     [q, Q] = state(""),
     [filter, F] = state(""),
     [drag, G] = state(false);
+  const [cloudKey, unlock] = state(""),
+    [version, bump] = state(0),
+    [sync, report] = state("");
+  const pending = useRef(Promise.resolve());
+  effect(() => {
+    unlock("");
+    report("");
+  }, [d?.email]);
   let picker = useRef(null);
   async function refresh() {
     try {
@@ -628,6 +637,18 @@ function App() {
     change("Checking file…");
     try {
       await upload(file, c.signal, change);
+      if (cloudKey) {
+        report("Encrypting and saving to private storage. Keep this tab open.");
+        pending.current = pending.current
+          .then(async () => {
+            await archive(file, cloudKey);
+            report("Cloud backup saved for " + file.name);
+            bump((n) => n + 1);
+          })
+          .catch((e) =>
+            report("Cloud backup failed for " + file.name + ". " + e.message),
+          );
+      }
       J((old) => {
         let copy = { ...old };
         delete copy[key];
@@ -645,7 +666,13 @@ function App() {
     for (let file of list) if (!jobs[file.name + file.size]?.active) add(file);
   }
   async function remove(x) {
-    if (confirm("Delete " + x.title + " and all of its data?")) {
+    if (
+      confirm(
+        "Delete " +
+          x.title +
+          " from this workspace? Separate backups are unaffected.",
+      )
+    ) {
       await api("video/" + x.id, undefined, "DELETE");
       refresh();
     }
@@ -932,6 +959,36 @@ function App() {
                 </p>
                 {samples}
               </div>
+              {d.cloud && (
+                <>
+                  <Cloud
+                    pass={cloudKey}
+                    unlock={unlock}
+                    refresh={refresh}
+                    version={version}
+                  />
+                  <p role="status">{sync}</p>
+                </>
+              )}
+              {d.remote && (
+                <button
+                  onClick={async () => {
+                    const r = await fetch("/demo-clip");
+                    if (!r.ok) throw Error("Sample clip unavailable");
+                    const blob = await r.blob();
+                    files(
+                      ["A", "B"].map(
+                        (label) =>
+                          new File([blob], "Encoder test " + label + ".mp4", {
+                            type: "video/mp4",
+                          }),
+                      ),
+                    );
+                  }}
+                >
+                  Upload two 4-second test clips
+                </button>
+              )}
               <Backup refresh={refresh} />
               {Object.values(jobs).map((j) => (
                 <article key={j.file.name} className="row">

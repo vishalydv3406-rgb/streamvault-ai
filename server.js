@@ -1,4 +1,6 @@
 import { sign as signRequest } from "node:crypto";
+import { vault } from "./cloud/store.js";
+const cloud = Boolean(process.env.BLOB_READ_WRITE_TOKEN);
 import http from "node:http";
 import { spawn } from "node:child_process";
 import {
@@ -199,6 +201,7 @@ http
           ok: one("select 1 ok").ok === 1,
           hosted,
           remote: Boolean(endpoint),
+          cloud,
           release: process.env.RENDER_GIT_COMMIT?.slice(0, 8),
         });
       if (["/", "/app.js", "/app.css"].includes(p))
@@ -296,6 +299,25 @@ http
       }
       check(user, "Sign in required", 401);
       let owner = user.id;
+      if (p === "/demo-clip" && method === "GET") return file("demo-clip.mp4");
+      if (p === "/vault" || p.startsWith("/vault/")) {
+        check(
+          cloud && req.headers["x-vault"] === "1",
+          "Cloud storage unavailable",
+          503,
+        );
+        try {
+          return await vault(req, res, p, check, send);
+        } catch (e) {
+          if (res.headersSent) return res.destroy();
+          if (e.status) throw e;
+          check(
+            false,
+            "Cloud request failed. Keep your original and try again.",
+            502,
+          );
+        }
+      }
       if (p === "/logout" && method === "POST") {
         run("delete from sessions where id=?", sid);
         cookie("session", "", "/", 0);
@@ -315,6 +337,7 @@ from videos v where owner=? order by created desc`,
         return send({
           videos,
           email: user.email,
+          cloud,
           chunk,
           workers: Number(process.env.WORKERS || 1),
           remote: Boolean(endpoint),

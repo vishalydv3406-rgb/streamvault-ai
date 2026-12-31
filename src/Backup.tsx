@@ -48,19 +48,7 @@ export function Backup({ video = null, position = 0, refresh }) {
         });
         if (enc.encode(header).length > 500000)
           throw Error("Notes and captions exceed 500 KB");
-        const salt = crypto.getRandomValues(new Uint8Array(16)),
-          iv = crypto.getRandomValues(new Uint8Array(12));
-        const plain = await new Blob([
-          header,
-          "\n",
-          await response.blob(),
-        ]).arrayBuffer();
-        const data = await crypto.subtle.encrypt(
-          { name: "AES-GCM", iv },
-          await key(pass, salt),
-          plain,
-        );
-        const archive = new Blob(["SV01", salt, iv, data]);
+        const archive = await seal(await response.blob(), pass, header);
         if (handle) {
           const writer = await handle.createWritable();
           await writer.write(archive);
@@ -74,27 +62,7 @@ export function Backup({ video = null, position = 0, refresh }) {
         }
         S("Encrypted backup exported.");
       } else {
-        if (
-          !file ||
-          file.size > max + 501000 ||
-          (await file.slice(0, 4).text()) !== "SV01"
-        )
-          throw Error("Choose a valid StreamVault backup.");
-        const buffer = new Uint8Array(await file.arrayBuffer());
-        const data = new Uint8Array(
-          await crypto.subtle.decrypt(
-            { name: "AES-GCM", iv: buffer.slice(20, 32) },
-            await key(pass, buffer.slice(4, 20)),
-            buffer.slice(32),
-          ),
-        );
-        const n = data.indexOf(10);
-        if (n < 1 || n > 500000) throw Error("Invalid archive");
-        const meta = JSON.parse(new TextDecoder().decode(data.subarray(0, n)));
-        const source = new File(
-          [data.subarray(n + 1)],
-          String(meta.title) + ".video",
-        );
+        const { source, meta } = await unseal(file, pass);
         S("Restoring upload...");
         await upload(source, new AbortController().signal, S, meta);
         S("Restored to the encoding queue. Your saved position is in Notes.");
@@ -144,4 +112,40 @@ export function Backup({ video = null, position = 0, refresh }) {
       <p role="status">{status}</p>
     </details>
   );
+}
+
+export async function seal(file, pass, header) {
+  const salt = crypto.getRandomValues(new Uint8Array(16)),
+    iv = crypto.getRandomValues(new Uint8Array(12));
+  const plain = await new Blob([header, "\n", file]).arrayBuffer();
+  const data = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv },
+    await key(pass, salt),
+    plain,
+  );
+  return new Blob(["SV01", salt, iv, data]);
+}
+export async function unseal(file, pass) {
+  if (
+    !file ||
+    file.size > max + 501000 ||
+    (await file.slice(0, 4).text()) !== "SV01"
+  )
+    throw Error("Choose a valid StreamVault backup.");
+  const buffer = new Uint8Array(await file.arrayBuffer());
+  const data = new Uint8Array(
+    await crypto.subtle.decrypt(
+      { name: "AES-GCM", iv: buffer.slice(20, 32) },
+      await key(pass, buffer.slice(4, 20)),
+      buffer.slice(32),
+    ),
+  );
+  const n = data.indexOf(10);
+  if (n < 1 || n > 500000) throw Error("Invalid archive");
+  const meta = JSON.parse(new TextDecoder().decode(data.subarray(0, n)));
+  const source = new File(
+    [data.subarray(n + 1)],
+    String(meta.title) + ".video",
+  );
+  return { source, meta };
 }
