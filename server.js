@@ -143,7 +143,7 @@ http
       res.setHeader("X-Content-Type-Options", "nosniff");
       res.setHeader(
         "Content-Security-Policy",
-        "default-src 'self'; media-src 'self' blob:; connect-src 'self' https://sv-lessons-v3406.onrender.com; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'",
+        "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; media-src 'self' blob:; connect-src 'self' https://sv-lessons-v3406.onrender.com; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'",
       );
       if (req.headers.origin)
         check(
@@ -189,6 +189,26 @@ http
         stream.on("error", () => res.destroy());
         stream.pipe(res);
       };
+      if (
+        method === "GET" &&
+        /^\/engine\/(?:whisper-tiny\/(?:onnx\/)?)?[\w.-]+\.(?:wasm|onnx|json|mjs|js)$/.test(
+          p,
+        )
+      ) {
+        res.setHeader("Cache-Control", "public, max-age=86400");
+        res.setHeader(
+          "Content-Type",
+          p.endsWith(".wasm")
+            ? "application/wasm"
+            : p.endsWith(".mjs")
+              ? "application/javascript"
+              : p.endsWith(".json")
+                ? "application/json"
+                : "application/octet-stream",
+        );
+        return file("public" + p);
+      }
+      if (p === "/local") return file("public/index.html");
       if (p === "/worker-key" && method === "GET") {
         res.setHeader("Content-Type", "text/plain");
         return res.end(publicKey.export({ type: "spki", format: "pem" }));

@@ -8,7 +8,7 @@ WORKDIR /bundle
 RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates
 COPY device/package.json device/assets.mjs device/
 RUN npm install --prefix device --no-audit --no-fund --ignore-scripts && node device/assets.mjs
-FROM node:24-bookworm-slim
+FROM node:24-bookworm-slim AS runtime
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg tesseract-ocr python3 python3-pil fonts-dejavu-core espeak python3-venv && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY package*.json ./
@@ -31,8 +31,16 @@ RUN espeak -v en-us -s 138 -w /tmp/probe.wav "The sun is a star. The earth moves
 COPY --from=models /bundle/public/engine ./public/engine
 COPY --from=models /bundle/device/node_modules ./device/node_modules
 COPY . .
+RUN node_modules/.bin/esbuild device/worker.js --bundle --platform=browser --format=esm --minify --outfile=public/engine/worker.js
 RUN npm run build && mkdir -p /app/data && chown node:node /app/data
 USER node
 RUN node tests/transcripts.js
+FROM runtime AS verify-device
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends chromium && rm -rf /var/lib/apt/lists/*
+USER node
+RUN node tests/device.mjs
+FROM runtime
+COPY --from=verify-device /tmp/device-ok /opt/device-ok
 EXPOSE 4390
 CMD ["node","server.js"]

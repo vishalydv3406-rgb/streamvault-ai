@@ -1,3 +1,4 @@
+import Device from "./Device";
 import { Cloud, archive } from "./Cloud";
 import { Backup } from "./Backup";
 import React, { useState as state, useRef, useEffect as effect } from "react";
@@ -133,6 +134,7 @@ function Auth({ refresh }) {
               Explore sample lessons <Play />
             </button>
             <p>Temporary guest workspace. No email required.</p>
+            <a href="/local">Transcribe a long video on this device</a>
           </>
         )}
         <h2>{login ? "Welcome back" : "Create your workspace"}</h2>
@@ -664,6 +666,7 @@ function Watch({ v, at, user, refresh, speechEnabled }) {
   );
 }
 function App() {
+  const [localFile, local] = state(null);
   let [d, set] = state(undefined),
     [page, go] = state("Library"),
     [selected, V] = state(null),
@@ -701,6 +704,7 @@ function App() {
       return () => clearInterval(t);
     }
   }, [!!d]);
+  if (localFile) return <Device initial={localFile} back={() => local(null)} />;
   if (d === undefined) return <p>Opening workspace…</p>;
   if (!d) return <Auth refresh={refresh} />;
   let videos = d.videos,
@@ -750,8 +754,40 @@ function App() {
       refresh();
     }
   }
-  function files(list) {
+  async function files(list) {
+    list = Array.from(list);
     navTo("Uploads");
+    if (hosted) {
+      for (const f of list) {
+        const large =
+          f.size > 67108864 ||
+          (await new Promise((resolve) => {
+            const el = document.createElement("video"),
+              url = URL.createObjectURL(f);
+            const done = (result) => {
+              clearTimeout(timer);
+              URL.revokeObjectURL(url);
+              resolve(result);
+            };
+            const timer = setTimeout(() => done(true), 8000);
+            el.preload = "metadata";
+            el.onloadedmetadata = () =>
+              done(
+                el.duration > 300 || el.videoWidth * el.videoHeight > 2073600,
+              );
+            el.onerror = () => done(true);
+            el.src = url;
+          }));
+        if (large) {
+          if (list.length === 1) local(f);
+          else
+            E(
+              "For long lectures choose one file at a time in On this device. No files sent.",
+            );
+          return;
+        }
+      }
+    }
     for (let file of list) if (!jobs[file.name + file.size]?.active) add(file);
   }
   async function remove(x) {
@@ -909,7 +945,14 @@ function App() {
                   ? "Now playing"
                   : page}
             </h1>
-            {!v && uploadBtn}
+            {!v && (
+              <div className="row">
+                <a href="/local" target="_blank" rel="noopener">
+                  On this device
+                </a>
+                {uploadBtn}
+              </div>
+            )}
           </div>
           {page === "Library" && (
             <>
@@ -1051,7 +1094,7 @@ function App() {
                 <h3>Drop videos here</h3>
                 <p>
                   {hosted
-                    ? "Demo uploads go to this server. Use test videos only, up to 64 MiB, 5 minutes and 1080p. Files expire within six hours or on restart."
+                    ? "Short clips go to this server. Files over 64 MiB, 5 minutes or 1080p open in device mode. Use test videos only for hosted processing. Files expire within six hours or on restart."
                     : "8 MiB parts / Up to 64 GiB per file."}{" "}
                   After a refresh, reselect the same file to resume.
                 </p>
@@ -1217,4 +1260,6 @@ function App() {
     </div>
   );
 }
-createRoot(document.getElementById("root")).render(<App />);
+createRoot(document.getElementById("root")).render(
+  location.pathname === "/local" ? <Device /> : <App />,
+);
