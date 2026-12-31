@@ -1,4 +1,5 @@
 """Bounded processing lane. Only requests signed by the video host are accepted."""
+from encode import encode
 import base64, hashlib, json, os, time, threading, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from cryptography.hazmat.primitives.serialization import load_pem_public_key
@@ -47,8 +48,17 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(b)
     def do_GET(self):
-        self.reply(200,{"model":"SmolLM2-135M-Instruct","ready":True})
+        self.reply(200,{"model":"SmolLM2-135M-Instruct","ready":True,"encode":1})
     def do_POST(self):
+        if self.path=="/encode":
+            if not slots.acquire(blocking=False):return self.reply(429,{})
+            try:
+                encode(self,authorize)
+            except Exception:
+                self.reply(422,{})
+            finally:
+                slots.release()
+            return
         if self.path!="/answer":return self.reply(404,{})
         n=int(self.headers.get("Content-Length","0"))
         if n<1 or n>8192:return self.reply(400,{})
