@@ -1,3 +1,4 @@
+import { generateKeyPairSync, sign as signRequest } from "node:crypto";
 import http from "node:http";
 import { spawn } from "node:child_process";
 import {
@@ -14,6 +15,8 @@ import path from "node:path";
 import { root, one, all, run, chunk, setCues, transaction } from "./db.js";
 import { parse, stamp, search, study } from "./search.js";
 import "./worker.js";
+const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+const samples = ["Deadlock prevention", "Inside TCP", "Scope & closures"];
 const secret = randomBytes(32),
   derive = promisify(scrypt);
 const sign = (s) => createHmac("sha256", secret).update(s).digest("hex");
@@ -129,6 +132,14 @@ http
         stream.on("error", () => res.destroy());
         stream.pipe(res);
       };
+      if (p === "/worker-key" && method === "GET") {
+        res.setHeader("Content-Type", "text/plain");
+        return res.end(publicKey.export({ type: "spki", format: "pem" }));
+      }
+      if (p === "/public-lessons.tar" && method === "GET") {
+        res.setHeader("Content-Type", "application/x-tar");
+        return file("public-lessons.tar");
+      }
       if (p === "/healthz")
         return send({ ok: one("select 1 ok").ok === 1, hosted });
       if (["/", "/app.js", "/app.css"].includes(p))

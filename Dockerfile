@@ -10,6 +10,7 @@ COPY scripts/lessons.py scripts/package-samples.js scripts/
 COPY example/*.vtt example/
 COPY db.js worker.js ./
 RUN python3 scripts/lessons.py && node scripts/package-samples.js && rm -rf /app/build-queue
+RUN mkdir -p /tmp/lessons && cp -r 'example/Deadlock prevention' /tmp/lessons/0 && cp -r 'example/Inside TCP' /tmp/lessons/1 && cp -r 'example/Scope & closures' /tmp/lessons/2 && tar --exclude=info.json -cf /app/public-lessons.tar -C /tmp/lessons 0 1 2 && rm -rf /tmp/lessons
 COPY . .
 RUN npm run build && mkdir -p /app/data && chown node:node /app/data
 USER node

@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: sv-lessons-v3406
+    runtime: static
+    buildCommand: node scripts/cdn.js
+    staticPublishPath: ./dist
+    autoDeployTrigger: "off"
+    headers:
+      - path: /*
+        name: Access-Control-Allow-Origin
+        value: "*"
+      - path: /lessons-v1/*
+        name: Cache-Control
+        value: public, max-age=86400
+  - type: web
+    name: sv-inference-v3406
+    runtime: docker
+    region: singapore
+    plan: free
+    dockerfilePath: ./inference/Dockerfile
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    buildFilter:
+      paths:
+        - inference/**
+
