@@ -1,3 +1,4 @@
+import { Backup } from "./Backup";
 import React, { useState as state, useRef, useEffect as effect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -465,6 +466,9 @@ function Watch({ v, at, user, refresh }) {
           </button>
         </div>
         <h2>{v.title}</h2>
+        {v.fingerprint && v.size <= 67108864 && (
+          <Backup video={v} position={pos} refresh={refresh} />
+        )}
         <p>
           {time(v.duration)} · {v.views} plays · {v.ai}
         </p>
@@ -921,6 +925,7 @@ function App() {
                 </p>
                 {samples}
               </div>
+              <Backup refresh={refresh} />
               {Object.values(jobs).map((j) => (
                 <article key={j.file.name} className="row">
                   <strong>{j.file.name}</strong>

@@ -161,6 +161,50 @@ try {
   console.log(
     "Manifest and segment authorization, device limits and revocation passed",
   );
+  await api(
+    "source/" + video.id,
+    undefined,
+    { cookie: stranger.headers.get("set-cookie").split(";")[0] },
+    404,
+  );
+  await page.evaluate(() => {
+    window.showSaveFilePicker = undefined;
+  });
+  await page
+    .locator("summary")
+    .filter({ hasText: "Encrypted backup" })
+    .first()
+    .click();
+  const pass = page.locator("details input[type=password]");
+  await pass.fill("restore-demo-pass");
+  const download = page.waitForEvent("download");
+  await button("Save backup");
+  const file = process.env.DATA_DIR + "/restore.svault";
+  await (await download).saveAs(file);
+  await button("Uploads");
+  await page
+    .locator("summary")
+    .filter({ hasText: "Restore encrypted backup" })
+    .click();
+  await page.locator('input[accept=".svault"]').setInputFiles(file);
+  await pass.fill("wrong-secret-for-test");
+  await button("Restore video");
+  await page.getByText(/Incorrect passphrase/).waitFor();
+  await pass.fill("restore-demo-pass");
+  await button("Restore video");
+  await page.getByText(/Restored to the encoding queue/).waitFor();
+  const copy = (await api("state")).videos.find(
+    (x) => x.title === video.title && x.id !== video.id,
+  );
+  const detail = await api("details/" + copy.id);
+  assert.ok(
+    detail.notes.some((x) => x.text === "Resume from backup" && x.start > 12),
+  );
+  assert.ok(detail.notes.some((x) => x.text === "Bookmark"));
+  assert.deepEqual(detail.cues, (await api("details/" + video.id)).cues);
+  console.log(
+    "Archive isolation, wrong password and video metadata restore passed",
+  );
   code = 0;
 } catch (e) {
   console.error(e);

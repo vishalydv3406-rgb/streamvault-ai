@@ -21,7 +21,12 @@ async function hash(blob: Blob) {
     .map((x) => x.toString(16).padStart(2, "0"))
     .join("");
 }
-export async function upload(file: File, signal: AbortSignal, report) {
+export async function upload(
+  file: File,
+  signal: AbortSignal,
+  report,
+  restore = null,
+) {
   let fingerprint = await hash(
     new Blob([
       file.name,
@@ -89,5 +94,5 @@ export async function upload(file: File, signal: AbortSignal, report) {
   }
   await Promise.all([lane(), lane(), lane()]);
   signal.throwIfAborted();
-  await api("finish/" + id, {});
+  await api("finish/" + id, { restore });
 }

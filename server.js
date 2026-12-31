@@ -443,6 +443,17 @@ from videos v where owner=? order by created desc`,
       check(v, "Video unavailable", 404);
       const dir = path.join(root, v.id),
         out = path.join(dir, v.worker || "");
+      if (action === "source" && method === "GET") {
+        check(
+          v.status === "Ready" &&
+            v.fingerprint &&
+            v.size <= 67108864 &&
+            req.headers["x-vault"] === "1",
+        );
+        res.setHeader("Content-Disposition", "attachment");
+        res.setHeader("Cache-Control", "no-store");
+        return file(path.join(dir, "source"));
+      }
       if (action === "poster") return file(path.join(out, "poster.jpg"));
       if (action === "media") {
         let [play, mac] = (cookies.ticket || "").split(".");
@@ -561,6 +572,52 @@ from videos v where owner=? order by created desc`,
             "Parts missing",
             409,
           );
+          if (b.restore) {
+            const { cues, notes, position } = b.restore;
+            check(
+              v.status === "Uploading" &&
+                Array.isArray(cues) &&
+                Array.isArray(notes) &&
+                cues.length + notes.length <= 5000,
+              "Invalid backup",
+              400,
+            );
+            const valid = (x) => Number.isFinite(x) && x >= 0 && x < 1e7;
+            check(
+              valid(position) &&
+                [...cues, ...notes].every(
+                  (r) => valid(r?.start) && typeof r.text === "string",
+                ) &&
+                cues.every((r) => valid(r.end) && r.end > r.start),
+              "Invalid timestamps",
+              400,
+            );
+            transaction(() => {
+              for (const r of cues)
+                run(
+                  "insert into cues values(?,?,?,?)",
+                  id,
+                  r.start,
+                  r.end,
+                  r.text,
+                );
+              if (cues.length)
+                run("update videos set ai='Restored' where id=?", id);
+              for (const r of [
+                ...notes,
+                { start: position, text: "Resume from backup" },
+              ])
+                run(
+                  "insert into notes values(?,?,?,?)",
+                  uid(),
+                  id,
+                  r.start,
+                  r.text.slice(0, 3000),
+                );
+              run("update videos set status='Queued' where id=?", id);
+            });
+            break;
+          }
           run(
             "update videos set status='Queued' where id=? and status='Uploading'",
             id,

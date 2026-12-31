@@ -10,3 +10,7 @@ The SQLite queue and local media directory assume a single trusted host. FFmpeg 
 
 The study and answer generators may make errors. Transcript contents are untrusted. Check citations. No model has tools or file access through the app.
 
+
+Generated lessons are public assets. Only authenticated owners can export eligible original uploads through the source endpoint. Browser backups use a fresh 16-byte salt with PBKDF2-SHA256 (600,000 iterations) and AES-256-GCM with a random 12-byte IV. Encryption applies to the portable file. The main host processes plaintext. Protect the passphrase and verify recovery before discarding originals.
+
+The separate inference worker checks Ed25519 signatures on timestamps and request bodies against the main service public key over HTTPS. Restarting the app rotates this key. The worker caches it for 90 seconds. Results are untrusted text. The public demo has shared resource limits and should only receive test content.

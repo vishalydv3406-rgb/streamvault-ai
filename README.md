@@ -1,6 +1,6 @@
 # StreamVault AI
 
-[**Open the hosted demo**](https://streamvault-ai.onrender.com/) &mdash; Choose Explore sample lessons and search for closures. The result at 00:12 opens the explanation. Samples are generated from source. The hosted profile runs keyword search, direct transcript excerpts and extractive study cards without a model. Install Ollama locally for Qwen.
+[**Open the hosted demo**](https://streamvault-ai.onrender.com/) &mdash; Choose Explore sample lessons and search for closures. The result at 00:12 opens the explanation. Samples are generated from source. The hosted profile includes keyword search, excerpt-based study cards and opt-in AI answers. Open Ask, enable SmolLM2 and ask what a closure is. Install Ollama locally for Qwen.
 
 [Benchmarks](BENCHMARKS.md) | [Security and limits](SECURITY.md)
 
@@ -47,5 +47,13 @@ Test databases and screenshots go into new test-vault-* folders. The AI smoke te
 
 Dockerfile and compose.yaml are local alternatives, unverified on this host. Run docker compose up --build. For Whisper set build variable WHISPER=1 and WHISPER_MODEL=small. To reach a local model from Docker Desktop configure OLLAMA_URL appropriately. The database and sources persist in the vault volume.
 
-This is a personal workspace per account. It does not implement organizations, team roles, OAuth, MFA, billing, public sharing, commercial DRM, multi-host queues, object storage, CDN delivery, Qdrant, full watch-interval metrics, advanced anomaly models, cloud infrastructure, production monitoring or hosted deployment. The hosting profile activates with RENDER or DEMO_MODE=1. It uses HTTPS, limits uploads to 64 MiB and five minutes, encodes uploads up to 720p and removes videos after six hours. Ephemeral storage can reset at any time. No paid services were provisioned. See SECURITY.md before considering network exposure.
+This is a personal workspace per account. It does not implement organizations, team roles, OAuth, MFA, billing, public sharing, commercial DRM, multi-host queues, managed private object storage, private CDN delivery, Qdrant, full watch-interval metrics, advanced anomaly models, cloud infrastructure, production monitoring or high availability. The hosting profile activates with RENDER or DEMO_MODE=1. It uses HTTPS, limits uploads to 64 MiB and five minutes, encodes uploads up to 720p and removes videos after six hours. Ephemeral storage can reset at any time. No paid services were provisioned. See SECURITY.md before considering network exposure.
 
+
+## Free deployment
+
+- The main Render app owns sessions, uploads, SQLite and the FFmpeg queue. Hosted limits are unchanged. The two web services share free hours and may sleep. Keep originals outside Render.
+- The Render static service caches only the three generated lessons. The MediaSource player shows **Lesson CDN** while using it and falls back to the origin. Refresh this static deployment manually after changing the samples. Version the CDN path in both the player configuration and build when changing encoded content.
+- A separate Singapore service runs SmolLM2-135M-Instruct Q4 on CPU. Enabling the checkbox in Ask sends the question and up to three matching passages through the app to this worker. It processes one request at a time. A cold start, quota or timeout can return excerpts alone. Compare generated text with the timestamped evidence. Retrieval here is lexical. For local vector retrieval use Ollama.
+- For uploads up to 64 MiB open the finished player and select **Encrypted backup**. Use a unique passphrase and save the .svault file in a synced folder. To recover after a reset create a new workspace, open Uploads and select **Restore encrypted backup**. The browser decrypts and uploads the original again for encoding with the saved captions, notes and resume bookmark. Account data, viewing history and renditions are excluded. Save again after changes. There is no passphrase reset or automatic cloud sync.
+- render.yaml provisions only the static and inference services. Custom forks must replace the three hardcoded service hostnames, including the verification endpoint and content security policy, before publishing. The cloud directory is a Vercel provisioning probe and is outside the active data path.
