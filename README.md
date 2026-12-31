@@ -17,7 +17,7 @@ From a fresh checkout, install Node 24, run `npm ci`, then `npm start`. An onlin
 3. Search **Where are closures explained?**. Choose the result at 00:12. Press play.
 4. Save a moment, add a note and visit Analytics. The player displays the most recent position when reopened.
 5. Try Upload video with a trusted MP4. Pause during transfer. After a page reload select the same file again. Previously uploaded chunks are checked against the file.
-6. For your own video, import a timed SRT or WebVTT subtitle file in the player. Loading a new file replaces previous captions. The sample lessons have original captions and Windows-synthesized speech.
+6. Hosted and Docker uploads are transcribed automatically using multilingual Whisper Tiny. Open Library, select a video, then choose Transcript. Wait for speech processing, click a timestamp or export TXT, SRT or VTT. If detection is wrong, choose the spoken language and select Transcribe again. Accuracy varies with noise, accents and mixed languages. For corrections, import a timed SRT or WebVTT subtitle file in the player. Loading a new file replaces previous captions. The sample lessons have original captions and Windows-synthesized speech.
 
 ## Optional AI
 
@@ -25,7 +25,7 @@ Run `npm run ai` for a local Ollama endpoint. The launcher uses a running localh
 
 Optional EMBED_MODEL enables Ollama /api/embed with an installed embedding model. Vectors are cached in memory. Without embeddings the model sees at most 45 keyword-ranked cues per query. This limits recall on long videos. The Chapters tab uses cue times, not topic inference. Model requests time out after 180 seconds. Keep OLLAMA_URL private. Text excerpts are sent to this configured server.
 
-For speech install faster-whisper in a compatible Python environment, set PYTHON to that executable and WHISPER_MODEL to a local model directory or model name. Model names may require an initial download. Processing runs after media becomes ready. Set OCR=1 with tesseract installed for screen text at eight-second intervals. The sample transcript was supplied rather than transcribed.
+For native Node speech recognition set SPEECH_CLI and SPEECH_MODEL to absolute paths to whisper-cli and its multilingual GGML model. Alternatively install faster-whisper in a compatible Python environment, set PYTHON to that executable and WHISPER_MODEL to a local model directory or model name. Model names may require an initial download. Processing runs after media becomes ready. Set OCR=1 with tesseract installed for screen text at eight-second intervals. The sample transcript was supplied rather than transcribed.
 
 ## Architecture
 
@@ -45,7 +45,7 @@ Test databases and screenshots go into new test-vault-* folders. The AI smoke te
 
 ## Deployment status
 
-Dockerfile and compose.yaml are local alternatives, unverified on this host. Run docker compose up --build. For Whisper set build variable WHISPER=1 and WHISPER_MODEL=small. To reach a local model from Docker Desktop configure OLLAMA_URL appropriately. The database and sources persist in the vault volume.
+Dockerfile and compose.yaml are local alternatives, unverified on this host. Run docker compose up --build. To override the bundled model with faster-whisper set build variable WHISPER=1 and WHISPER_MODEL=small. To reach a local model from Docker Desktop configure OLLAMA_URL appropriately. The database and sources persist in the vault volume.
 
 This is a personal workspace per account. It does not implement organizations, team roles, OAuth, MFA, billing, public sharing, commercial DRM, a replicated job database, private CDN delivery, Qdrant, full watch-interval metrics, advanced anomaly models, cloud infrastructure, production monitoring or high availability. The hosting profile activates with RENDER or DEMO_MODE=1. It uses HTTPS, limits uploads to 64 MiB and five minutes, encodes uploads up to 720p and removes videos after six hours. Ephemeral storage can reset at any time. No paid services were provisioned. See SECURITY.md before considering network exposure.
 

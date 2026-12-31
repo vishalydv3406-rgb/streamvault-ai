@@ -1,5 +1,5 @@
 FROM debian:bookworm-slim AS speech
-RUN apt-get update && apt-get install -y --no-install-recommends build-essential cmake ca-certificates curl
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential git cmake ca-certificates curl
 WORKDIR /build
 RUN curl -fL --retry 3 https://codeload.github.com/ggml-org/whisper.cpp/tar.gz/refs/tags/v1.7.6 -o src.tar.gz && tar -xzf src.tar.gz --strip-components=1 && cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DGGML_NATIVE=OFF -DGGML_OPENMP=OFF -DWHISPER_BUILD_TESTS=OFF && cmake --build build --target whisper-cli -j2
 RUN curl -fL --retry 3 'https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny-q5_1.bin' -o tiny.bin && echo '818710568da3ca15689e31a743197b520007872ff9576237bda97bd1b469c3d7  tiny.bin' | sha256sum -c -
@@ -26,5 +26,6 @@ RUN espeak -v en-us -s 138 -w /tmp/probe.wav "The sun is a star. The earth moves
 COPY . .
 RUN npm run build && mkdir -p /app/data && chown node:node /app/data
 USER node
+RUN node tests/transcripts.js
 EXPOSE 4390
 CMD ["node","server.js"]
