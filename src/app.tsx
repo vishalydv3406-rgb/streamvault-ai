@@ -290,7 +290,15 @@ function Watch({ v, at, user, refresh }) {
     api("play/" + id, {})
       .then(({ key }) => {
         if (closed) return;
-        dispose = attach(el, "/media/" + id + "/", at, quality, L, E);
+        dispose = attach(
+          el,
+          "/media/" + id + "/",
+          at,
+          quality,
+          L,
+          E,
+          !v.fingerprint,
+        );
         function beat() {
           let watched = played;
           played = 0;
@@ -389,10 +397,13 @@ function Watch({ v, at, user, refresh }) {
         {error && <p className="error">{error}</p>}
         <div className="row tools">
           <select
+            disabled={level < 0}
             aria-label="Quality"
             onChange={(e) => (quality.current = +e.target.value)}
           >
-            <option value="-1">Auto · {levels[level]}p</option>
+            <option value="-1">
+              {level < 0 ? "Sample MP4" : "Auto / " + levels[level] + "p"}
+            </option>
             {levels.map((x, i) => (
               <option key={i} value={i}>
                 {x}p

@@ -6,13 +6,18 @@ export function attach(
   quality: { current: number },
   report,
   fail,
+  sample = false,
 ) {
   let stop = new AbortController(),
     signal = stop.signal;
   async function get(file: string) {
     let r = await fetch(base + file, { signal });
     if (!r.ok)
-      throw Error("Playback authorization expired. Reopen this video.");
+      throw Error(
+        r.status === 403
+          ? "Playback authorization expired. Reopen this video."
+          : "Playback request failed (" + r.status + ") for " + file,
+      );
     return r;
   }
   const source = new MediaSource(),
@@ -30,13 +35,17 @@ export function attach(
       let s = await (await get(file)).text(),
         t = 0;
       let init = s.match(/MAP:URI="([^"]+)"/)[1];
-      let parts = [...s.matchAll(/EXTINF:([\d.]+),.*?\r?\n([^\r\n]+)/g)].map(
-        (m) => {
-          let a = t;
-          t += +m[1];
-          return { a, b: t, file: m[2] };
-        },
-      );
+      let parts = [],
+        duration = 0;
+      for (const raw of s.split(/\r?\n/)) {
+        const line = raw.trim();
+        if (line.startsWith("#EXTINF:")) duration = parseFloat(line.slice(8));
+        if (!line || line.startsWith("#")) continue;
+        if (!(duration > 0)) throw Error("Missing segment duration");
+        parts.push({ a: t, b: t + duration, file: line });
+        t += duration;
+        duration = 0;
+      }
       return { init, parts, t };
     }
     const playlists = await Promise.all(levels.map((l) => list(l[3]))),
@@ -103,6 +112,26 @@ export function attach(
     }
     await Promise.all([pump(false), sound && pump(true)]);
   }
+  let switched = false;
+  function recover(reason) {
+    if (signal.aborted) return;
+    if (!sample || switched) {
+      fail(reason);
+      return;
+    }
+    switched = true;
+    const position = video.currentTime || start,
+      resume = !video.paused;
+    stop.abort();
+    video.src = base + "sample.mp4";
+    video.currentTime = position;
+    report(-1);
+    if (resume) video.play().catch(() => {});
+  }
+  video.onerror = () => {
+    if (switched) fail("Could not play this sample. Reopen the lesson.");
+    else recover("This browser could not decode the stream.");
+  };
   if (video.canPlayType("application/vnd.apple.mpegurl") && !window.chrome) {
     video.src = base + "master.m3u8";
     video.currentTime = start;
@@ -111,7 +140,7 @@ export function attach(
       "sourceopen",
       () =>
         load().catch((e) => {
-          if (!signal.aborted) fail(e.message);
+          recover(e.message);
         }),
       { once: true },
     );
@@ -119,6 +148,7 @@ export function attach(
   }
   return () => {
     stop.abort();
+    video.onerror = null;
     video.removeAttribute("src");
     video.load();
     URL.revokeObjectURL(url);

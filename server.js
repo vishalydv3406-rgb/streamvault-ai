@@ -101,9 +101,31 @@ http
         check(fs.existsSync(f), "File unavailable", 404);
         res.setHeader(
           "Content-Type",
-          types[f.split(".").pop()] || "application/octet-stream",
+          types[f.split(".").pop()] ||
+            res.getHeader("Content-Type") ||
+            "application/octet-stream",
         );
-        let stream = fs.createReadStream(f);
+        const size = fs.statSync(f).size;
+        const range = req.headers.range?.match(/^bytes=(\d+)-(\d*)$/);
+        let start = 0,
+          end = size - 1;
+        if (range) {
+          start = Number(range[1]);
+          end = range[2] ? Math.min(end, Number(range[2])) : end;
+          if (start > end) {
+            res.writeHead(416, { "Content-Range": "bytes */" + size });
+            return res.end();
+          }
+          res.statusCode = 206;
+          res.setHeader(
+            "Content-Range",
+            "bytes " + start + "-" + end + "/" + size,
+          );
+        }
+        res.setHeader("Accept-Ranges", "bytes");
+        res.setHeader("Content-Length", end - start + 1);
+        let stream = fs.createReadStream(f, { start, end });
+        res.on("close", () => stream.destroy());
         stream.on("error", () => res.destroy());
         stream.pipe(res);
       };
@@ -363,6 +385,10 @@ from videos v where owner=? order by created desc`,
           "Playback expired",
         );
         check(/^[\w-]+\.(mpd|m3u8|m4s|mp4)$/.test(name));
+        if (name === "sample.mp4" && !v.fingerprint && v.status === "Ready") {
+          res.setHeader("Content-Type", "video/mp4");
+          return file(path.join(dir, "source"));
+        }
         return file(path.join(out, name));
       }
       if (action === "details")

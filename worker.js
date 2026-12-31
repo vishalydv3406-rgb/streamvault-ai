@@ -150,6 +150,10 @@ async function processVideo(v) {
       ...(hosted ? ["-t", "300"] : []),
       "-f",
       "dash",
+      "-init_seg_name",
+      "init-stream$RepresentationID$.mp4",
+      "-media_seg_name",
+      "chunk-stream$RepresentationID$-$Number%05d$.mp4",
       "-seg_duration",
       "4",
       "-use_timeline",
@@ -175,6 +179,22 @@ async function processVideo(v) {
     ])
       if (!fs.statSync(path.join(out, name)).size)
         throw Error("Missing " + name);
+    // Validate every referenced media resource before publication.
+    for (const playlist of fs
+      .readdirSync(out)
+      .filter((f) => f.endsWith(".m3u8"))) {
+      const text = fs.readFileSync(path.join(out, playlist), "utf8");
+      const resources = [
+        ...text.split(/\r?\n/).filter((x) => x && !x.startsWith("#")),
+        ...Array.from(text.matchAll(/URI="([^"]+)"/g), (m) => m[1]),
+      ];
+      for (const f of resources)
+        if (
+          !/^[\w-]+\.(mp4|m4s|m3u8)$/.test(f) ||
+          !fs.statSync(path.join(out, f)).size
+        )
+          throw Error("Invalid HLS reference " + f);
+    }
     update("status='Ready',progress=100,error=NULL");
     if (process.env.OCR === "1") {
       try {
