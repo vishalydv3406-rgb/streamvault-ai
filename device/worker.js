@@ -1,8 +1,9 @@
 import { Input, BlobSource, ALL_FORMATS, AudioSampleSink } from "mediabunny";
 import { env, pipeline } from "@huggingface/transformers";
+env.allowLocalModels = true;
 env.allowRemoteModels = false;
 env.localModelPath = self.location.origin + "/engine/";
-env.useBrowserCache = false; // the service worker caches only public engine files
+env.useBrowserCache = true;
 env.backends.onnx.wasm.wasmPaths = self.location.origin + "/engine/";
 env.backends.onnx.wasm.numThreads = 1;
 env.backends.onnx.wasm.proxy = false;
