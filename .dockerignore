@@ -1,4 +1,6 @@
 node_modules
+device/node_modules
+public/engine
 .cache
 data
 trial*

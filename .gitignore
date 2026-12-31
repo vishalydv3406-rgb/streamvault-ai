@@ -6,6 +6,7 @@ test-vault-*/
 .env*
 *.zip
 public/app.*
+public/engine/
 *.log
 __pycache__/
 
