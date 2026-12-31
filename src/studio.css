@@ -1,0 +1,389 @@
+body:has(.studio),
+body:has(.auth) {
+  background:
+    radial-gradient(ellipse at 45% 0%, #19172b, transparent 60%), #0b0c12;
+}
+.studio {
+  max-width: 1270px;
+  padding-top: 0;
+}
+.deviceTop {
+  height: 82px;
+  border-bottom: 1px solid #ffffff16;
+  margin-bottom: 32px;
+}
+.studio button,
+.studio a,
+.studio select,
+.auth button,
+.auth a,
+.card {
+  transition:
+    background 0.22s,
+    transform 0.22s,
+    border-color 0.22s;
+  cursor: pointer;
+}
+.studio button:disabled {
+  cursor: default;
+}
+.studio button:not(:disabled):active,
+.auth a:active {
+  transform: scale(0.975);
+}
+.studio :focus-visible,
+.auth :focus-visible {
+  outline: 2px solid #bdaaff;
+  outline-offset: 3px;
+}
+.intro h1 {
+  letter-spacing: -1.65px;
+  margin: 0;
+  line-height: 1.22;
+}
+.intro p {
+  font-size: 16px;
+  margin-bottom: 26px;
+}
+.dropzone {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 50% 20%, #28213f, transparent 65%), #141322;
+  border: 1px solid #463b68;
+  border-radius: 24px;
+  overflow: hidden;
+  padding: 44px 16px;
+  text-align: center;
+  transition: 0.2s;
+}
+.dropzone:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(#b49aff27 0.85px, transparent 0.95px);
+  background-size: 16px 16px;
+  z-index: -2;
+}
+.signal {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  transition: 0.65s ease;
+}
+.dropzone .signal {
+  mask-image: linear-gradient(
+    90deg,
+    black 10%,
+    transparent 38%,
+    transparent 62%,
+    black 90%
+  );
+}
+.dropzone:hover .signal,
+.auth section:hover .signal {
+  transform: scale(1.08) translateY(-2%);
+}
+.dropzone.over {
+  border-color: #b19aff;
+  background: #2d2546;
+}
+.dropzone.over > * {
+  pointer-events: none;
+}
+.disc {
+  margin: 0 auto 16px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(145deg, #a18afe, #583bc4);
+  box-shadow:
+    0 0 0 7px #c0a5ff12,
+    0 8px 42px #7242fc58;
+  border: 1px solid #c5b5ff;
+  border-radius: 18px;
+  width: 58px;
+  height: 58px;
+}
+.disc svg {
+  height: 32px;
+  width: 32px;
+}
+.dropzone h2 {
+  font-size: clamp(21px, 2.1vw, 29px);
+  margin-bottom: 0;
+}
+.dropzone p {
+  margin: 5px 0 22px;
+  color: #c0bdcf;
+}
+.studio .primary,
+.auth .primary {
+  background: linear-gradient(#886afc, #6c4bdd);
+  box-shadow: 0 5px 15px #18085945;
+}
+.studio .primary:hover,
+.auth .primary:hover {
+  filter: brightness(1.12);
+}
+.dropzone button {
+  font-size: 16px;
+  font-weight: 600;
+  padding: 12px 24px;
+}
+.dropzone small {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 16px;
+  color: #beb9d0;
+}
+.dropzone small svg {
+  width: 15px;
+  color: #75dec6;
+}
+.sampleTitle,
+.sub,
+.export {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 30px 0 12px;
+}
+.lessons {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.lessons button {
+  text-align: left;
+  justify-content: flex-start;
+  padding: 19px;
+  gap: 14px;
+  background: #181821;
+  border: 1px solid #303040;
+  border-radius: 15px;
+}
+.lessons button:hover,
+.card:hover {
+  transform: translateY(-3px);
+  border-color: #856ee2;
+  background: #201e2c;
+}
+.lessons i {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #603eb0, #33265d);
+  flex: none;
+}
+.lessons button:nth-child(2) i {
+  background: linear-gradient(135deg, #197d80, #153743);
+  color: #9cf4e5;
+}
+.lessons button:nth-child(3) i {
+  background: linear-gradient(135deg, #9f4b3c, #492839);
+  color: #ffb996;
+}
+.lessons strong {
+  font-size: 16px;
+}
+.lessons button > svg {
+  margin-left: auto;
+  color: #a19db5;
+}
+.explain {
+  text-align: center;
+  margin: 28px auto;
+  font-size: 13px;
+}
+.studio .deviceGrid {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 24px;
+}
+.deck {
+  margin: 10px 0 22px;
+}
+.deck button,
+.deck select,
+.sub button {
+  padding: 7px 10px;
+  font-size: 13px;
+}
+.studio [aria-pressed="true"] {
+  background: #30284f;
+  border-color: #826cd9;
+  color: #d3c6ff;
+}
+.studio article {
+  background: #161620;
+  border-radius: 18px;
+}
+.deviceText > .row:first-child button {
+  flex: 1;
+}
+.studio .export,
+.studio .sub {
+  margin: 14px 0;
+  gap: 6px;
+}
+.export small {
+  margin-right: auto;
+}
+.export button,
+.studio .sub button {
+  font-size: 12px;
+  padding: 5px 9px;
+}
+.export svg {
+  width: 14px;
+}
+.localRows {
+  position: relative;
+  scroll-behavior: smooth;
+  max-height: 52vh;
+}
+.studio .hit {
+  padding: 15px 10px;
+  border-bottom: 1px solid #ffffff10;
+}
+.studio .hit.selected {
+  background: #282342;
+  color: white;
+  box-shadow: inset 3px 0 #9575ff;
+}
+.studio .hit.selected em {
+  background: #7150da;
+  color: white;
+}
+.book textarea {
+  margin: 18px 0 8px;
+  color: inherit;
+  font: inherit;
+  width: 100%;
+  resize: vertical;
+  border-radius: 10px;
+  border: 1px solid #383747;
+  background: #0f1017;
+  padding: 14px;
+  min-height: 100px;
+}
+.book p {
+  font-size: 13px;
+  margin-top: 12px;
+}
+.noteLine {
+  display: flex;
+  align-items: start;
+  border-top: 1px solid #343240;
+  padding: 8px 0;
+}
+.noteLine button {
+  background: none;
+  border: none;
+}
+.noteLine button:hover {
+  background: #302c43;
+}
+.noteLine button:first-child {
+  flex: 1;
+  justify-content: start;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.auth section {
+  background:
+    radial-gradient(ellipse at 30% 96%, #36256b, transparent 60%), #13121f;
+  padding: 8vh 6vw;
+}
+.auth .signal {
+  inset: auto 0 0;
+  height: 36%;
+  width: 132%;
+  left: -10%;
+  mask-image: linear-gradient(transparent, #000 32%);
+}
+.auth .openStudio {
+  background: #f2efff;
+  color: #231943;
+  margin-top: 14px;
+  padding: 13px 18px;
+  font-weight: 600;
+}
+.auth .openStudio:hover {
+  background: #d8cfff;
+  transform: translateY(-2px);
+}
+.auth .tag {
+  margin-top: 11vh;
+}
+.auth form {
+  padding: 32px;
+  width: min(94%, 450px);
+  background: #15151f;
+  border: 1px solid #302f40;
+  border-radius: 22px;
+}
+.auth form h2 {
+  margin-top: 20px;
+}
+.spin {
+  animation: turn 1s linear infinite;
+}
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (max-width: 900px) {
+  .lessons,
+  .studio .deviceGrid {
+    grid-template-columns: 100%;
+  }
+  .lessons button {
+    padding: 12px 16px;
+  }
+  .auth form {
+    padding: 18px;
+  }
+  .deviceTop {
+    height: auto;
+    padding: 16px 0;
+    gap: 8px;
+  }
+  .deviceTop .row {
+    gap: 6px;
+  }
+  .deviceTop a,
+  .deviceTop button {
+    padding: 7px 9px;
+    font-size: 13px;
+  }
+  .auth section {
+    padding: 24px 6% 42px;
+  }
+  .studio .deviceText {
+    padding: 14px;
+  }
+  .dropzone .signal {
+    opacity: 0.5;
+  }
+  .studio .deck {
+    gap: 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio *,
+  .auth * {
+    transition: none;
+    animation: none;
+    scroll-behavior: auto;
+  }
+}

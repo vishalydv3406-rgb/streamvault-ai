@@ -208,6 +208,13 @@ http
         );
         return file("public" + p);
       }
+      const lesson = /^\/studio-sample\/([012])\.(mp4|vtt)$/.exec(p);
+      if (lesson && method === "GET") {
+        const title = ["Scope & closures", "Inside TCP", "Deadlock prevention"][
+          Number(lesson[1])
+        ];
+        return file("example/" + title + "." + lesson[2]);
+      }
       if (p === "/local") return file("public/index.html");
       if (p === "/worker-key" && method === "GET") {
         res.setHeader("Content-Type", "text/plain");

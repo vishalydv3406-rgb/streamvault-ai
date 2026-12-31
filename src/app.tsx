@@ -1,3 +1,4 @@
+import { Signal } from "./Studio";
 import Device from "./Device";
 import { Cloud, archive } from "./Cloud";
 import { Backup } from "./Backup";
@@ -37,6 +38,7 @@ import { api, upload } from "./api";
 import { attach } from "./stream";
 import Study from "./Study";
 import "./style.css";
+import "./studio.css";
 const nav = [
   ["Library", Library],
   ["Search", Search],
@@ -80,21 +82,11 @@ function Auth({ refresh }) {
           Upload lectures, search their transcripts and jump straight to the
           explanation.
         </p>
-        <div className="waves">
-          {Array.from({ length: 85 }, (_, i) => (
-            <b
-              key={i}
-              style={{
-                transform:
-                  "rotate(" +
-                  (i * 0.81 - 42) +
-                  "deg) translateY(" +
-                  i * 0.8 +
-                  "px)",
-              }}
-            />
-          ))}
-        </div>
+        <a href="/local" className="openStudio">
+          <Captions />
+          Open transcription studio <ArrowRight />
+        </a>
+        <Signal />
       </section>
       <form
         onSubmit={async (e) => {
@@ -134,7 +126,6 @@ function Auth({ refresh }) {
               Explore sample lessons <Play />
             </button>
             <p>Temporary guest workspace. No email required.</p>
-            <a href="/local">Transcribe a long video on this device</a>
           </>
         )}
         <h2>{login ? "Welcome back" : "Create your workspace"}</h2>

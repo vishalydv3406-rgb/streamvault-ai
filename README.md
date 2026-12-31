@@ -14,6 +14,10 @@ The first run needs an internet connection for the model and runtime. Leave the 
 
 Docker builds the engine automatically. For a native install run `npm ci`, then `npm run device` from the repository root with curl installed, followed by `npm start`. Use localhost or HTTPS for browser storage and WebCodecs. The model comes from [Xenova/whisper-tiny](https://huggingface.co/Xenova/whisper-tiny).
 
+Try **Scope & closures** for an interactive sample with included captions. In the studio, use Space to play or pause, the arrow keys to skip five seconds, and N for notes when focus is outside the controls. To review a passage, set the loop start, advance the playhead and set the loop end. The Notes tab captures the time when you start typing. Reopen the same file in the same browser to edit your notes or download them as text. Notes are stored separately from transcripts.
+
+Run `npm run build` and `node tests/studio.mjs` with the example videos generated to test the studio UI.
+
 ## Start here
 
 On this Windows machine, double-click **Start-StreamVault.cmd**. For local Qwen, close that server and use **Start-With-AI.cmd** instead. Keep the terminal open. Both launchers open http://127.0.0.1:4390 after setup. Press Ctrl+C to stop. Do not run both simultaneously.

@@ -1,7 +1,16 @@
+import { Welcome, Notebook } from "./Studio";
+import {
+  NotebookPen,
+  Captions,
+  Repeat,
+  RotateCcw,
+  RotateCw,
+  ShieldCheck,
+  Plus,
+} from "lucide-react";
 import React, { useState, useRef, useEffect } from "react";
 import {
   Laptop,
-  FileVideo,
   Play,
   Pause,
   ArrowLeft,
@@ -111,6 +120,59 @@ export default function Device({ initial = null, back = null }) {
     [error, E] = useState(""),
     [q, Q] = useState(""),
     [pos, P] = useState(0);
+  const [sample, setSample] = useState(null),
+    [notes, showNotes] = useState(false),
+    [loop, loopAt] = useState(null),
+    [speed, rate] = useState(1),
+    [follow, track] = useState(true);
+  function open(next, rows = null) {
+    if (!next) picker.current.value = "";
+    setSample(rows);
+    F(next);
+    showNotes(false);
+    loopAt(null);
+    rate(1);
+    track(true);
+  }
+  function go(time) {
+    loopAt(null);
+    player.current.currentTime = Math.max(0, time);
+    player.current.play().catch(() => {});
+  }
+  const active = job.rows.find((x) => pos >= x.start && pos < x.end);
+  const list = useRef(null);
+  useEffect(() => {
+    if (follow && !q && !notes && active) {
+      const el = list.current?.querySelector(".selected");
+      if (el)
+        list.current.scrollTop = el.offsetTop - list.current.clientHeight / 3;
+    }
+  }, [active, follow, q, notes]);
+  useEffect(() => {
+    function shortcut(e) {
+      if (
+        !file ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey ||
+        e.target.closest("input,textarea,select,button,video,a")
+      )
+        return;
+      const v = player.current;
+      if (e.code === "Space") {
+        e.preventDefault();
+        if (v.paused) v.play().catch(() => {});
+        else v.pause();
+      }
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+        e.preventDefault();
+        go(v.currentTime + (e.key === "ArrowLeft" ? -5 : 5));
+      }
+      if (e.key.toLowerCase() === "n") showNotes(true);
+    }
+    document.addEventListener("keydown", shortcut);
+    return () => document.removeEventListener("keydown", shortcut);
+  }, [file]);
   const engine = useRef<Worker>(null),
     player = useRef<HTMLVideoElement>(null),
     picker = useRef<HTMLInputElement>(null);
@@ -118,6 +180,8 @@ export default function Device({ initial = null, back = null }) {
     if (!file) return;
     const url = URL.createObjectURL(file);
     U(url);
+    loopAt(null);
+    rate(1);
     P(0);
     Q("");
     E("");
@@ -128,16 +192,25 @@ export default function Device({ initial = null, back = null }) {
     identity(file)
       .then(async (hash) => {
         const key = hash + "-" + lang;
-        const saved = await cache(key);
+        const saved = sample
+          ? {
+              rows: sample,
+              end: sample.at(-1).end,
+              total: sample.at(-1).end,
+              done: true,
+            }
+          : await cache(key);
         if (alive) {
           I(key);
           J(saved || blank);
           S(
-            saved?.done
-              ? "Transcript complete"
-              : saved
-                ? "Saved progress found"
-                : "Ready to transcribe",
+            sample
+              ? "Sample captions included"
+              : saved?.done
+                ? "Transcript complete"
+                : saved
+                  ? "Saved progress found"
+                  : "Ready to transcribe",
           );
         }
       })
@@ -150,7 +223,7 @@ export default function Device({ initial = null, back = null }) {
       engine.current = null;
       URL.revokeObjectURL(url);
     };
-  }, [file, lang]);
+  }, [file, lang, sample]);
   function stop(text = "Paused. Completed sections are saved.") {
     engine.current?.terminate();
     engine.current = null;
@@ -215,7 +288,7 @@ export default function Device({ initial = null, back = null }) {
     x.text.toLowerCase().includes(q.trim().toLowerCase()),
   );
   return (
-    <main className="device">
+    <main className="device studio">
       <div className="row deviceTop">
         <strong className="logo">
           <i>
@@ -223,52 +296,37 @@ export default function Device({ initial = null, back = null }) {
           </i>
           StreamVault
         </strong>
-        {back ? (
-          <button onClick={back}>
-            <ArrowLeft />
-            Workspace
-          </button>
-        ) : (
-          <a href="/">
-            <ArrowLeft />
-            Workspace
-          </a>
-        )}
+        <div className="row">
+          {file && (
+            <button disabled={busy} onClick={() => open(null)}>
+              <Plus />
+              New file
+            </button>
+          )}
+          {back ? (
+            <button onClick={back}>
+              <ArrowLeft />
+              Workspace
+            </button>
+          ) : (
+            <a href="/">
+              <ArrowLeft />
+              Workspace
+            </a>
+          )}
+        </div>
       </div>
-      <div className="tag">
-        <Laptop /> ON THIS DEVICE
-      </div>
-      <h1>Transcribe a lecture</h1>
-      <p>
-        Your file stays in this browser. No server upload limit. The first run
-        downloads the Whisper model and audio tools. Use a recent desktop Chrome
-        or Edge.
-      </p>
       <input
         ref={picker}
         type="file"
         hidden
         accept="video/*,audio/*"
         onChange={(e) => {
-          if (e.target.files[0]) F(e.target.files[0]);
+          if (e.target.files[0]) open(e.target.files[0]);
         }}
       />
       {!file ? (
-        <section
-          className="localDrop"
-          onDragOver={(e) => e.preventDefault()}
-          onDrop={(e) => {
-            e.preventDefault();
-            if (e.dataTransfer.files[0]) F(e.dataTransfer.files[0]);
-          }}
-        >
-          <FileVideo />
-          <h2>Drop a video or audio file here</h2>
-          <p>MP4, WebM, WAV and other supported formats</p>
-          <button className="primary" onClick={() => picker.current.click()}>
-            Choose a file
-          </button>
-        </section>
+        <Welcome choose={() => picker.current.click()} open={open} />
       ) : (
         <div className="deviceGrid">
           <div>
@@ -277,23 +335,87 @@ export default function Device({ initial = null, back = null }) {
               playsInline
               controls
               src={src}
-              onTimeUpdate={(e) => P(e.currentTarget.currentTime)}
+              onSeeked={(e) => P(e.currentTarget.currentTime)}
+              onTimeUpdate={(e) => {
+                const v = e.currentTarget;
+                if (loop?.end && v.currentTime >= loop.end)
+                  v.currentTime = loop.start;
+                P(v.currentTime);
+              }}
             />
-            <h2>{file.name}</h2>
-            <p>{(file.size / 1048576).toFixed(1)} MiB</p>
-            <div className="row">
-              <select
-                aria-label="Spoken language"
-                disabled={busy}
-                value={lang}
-                onChange={(e) => L(e.target.value)}
+            <div className="row deck">
+              <button aria-label="Back 5 seconds" onClick={() => go(pos - 5)}>
+                <RotateCcw />
+                5s
+              </button>
+              <button
+                aria-label="Forward 5 seconds"
+                onClick={() => go(pos + 5)}
               >
-                {Object.entries(languages).map(([key, label]) => (
-                  <option key={key} value={key}>
-                    {label}
+                <RotateCw />
+                5s
+              </button>
+              <select
+                aria-label="Playback speed"
+                value={speed}
+                onChange={(e) => {
+                  player.current.playbackRate = +e.target.value;
+                  rate(+e.target.value);
+                }}
+              >
+                {[0.5, 0.75, 1, 1.25, 1.5, 1.75, 2].map((r) => (
+                  <option key={r} value={r}>
+                    {r}×
                   </option>
                 ))}
               </select>
+              <button
+                aria-pressed={!!loop}
+                onClick={() => {
+                  if (!loop) loopAt({ start: pos });
+                  else if (loop.end || pos <= loop.start + 0.25) loopAt(null);
+                  else {
+                    loopAt({ ...loop, end: pos });
+                    player.current.currentTime = loop.start;
+                    player.current.play().catch(() => {});
+                  }
+                }}
+              >
+                <Repeat />
+                {!loop
+                  ? "Set loop start"
+                  : loop.end
+                    ? "Stop loop"
+                    : pos <= loop.start + 0.25
+                      ? "Cancel start"
+                      : "Set loop end"}
+              </button>
+            </div>
+            {loop && (
+              <p>
+                From {clock(loop.start)}{" "}
+                {loop.end
+                  ? "to " + clock(loop.end)
+                  : "· Seek forward in the player to set the end."}
+              </p>
+            )}
+            <h2>{file.name}</h2>
+            <p>{(file.size / 1048576).toFixed(1)} MiB</p>
+            <div className="row">
+              {!sample && (
+                <select
+                  aria-label="Spoken language"
+                  disabled={busy}
+                  value={lang}
+                  onChange={(e) => L(e.target.value)}
+                >
+                  {Object.entries(languages).map(([key, label]) => (
+                    <option key={key} value={key}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              )}
               {busy ? (
                 <button onClick={() => stop()}>
                   <Pause />
@@ -316,7 +438,7 @@ export default function Device({ initial = null, back = null }) {
                 {job.done && <CheckCircle />}
                 {status}
               </div>
-              <progress value={job.end} max={job.total || 1} />
+              {!sample && <progress value={job.end} max={job.total || 1} />}
               <p>
                 {clock(job.end)} / {clock(job.total)} processed
               </p>
@@ -325,16 +447,23 @@ export default function Device({ initial = null, back = null }) {
                   {error}
                 </p>
               )}
-              <p>
-                Keep this tab open. You can watch while it works. After
-                reopening, select the same file and language to resume. Progress
-                saves every 24 seconds of audio.
-              </p>
-              <p>
-                Transcript text stays in this browser profile until deleted or
-                browser storage is cleared.
-              </p>
-              {job.end > 0 && (
+              {!sample && (
+                <>
+                  <p>
+                    Keep this tab open. You can watch while it works. After
+                    reopening, select the same file and language to resume.
+                    Progress saves every 24 seconds of audio.
+                  </p>
+                  <p>
+                    Transcript text stays in this browser profile until deleted
+                    or browser storage is cleared.
+                  </p>
+                </>
+              )}
+              <small>
+                Space to play or pause · Arrow keys to seek · N for notes
+              </small>
+              {!sample && job.end > 0 && (
                 <button
                   disabled={busy}
                   onClick={async () => {
@@ -356,50 +485,82 @@ export default function Device({ initial = null, back = null }) {
           </div>
           <article className="deviceText">
             <div className="row">
-              <h2>Transcript</h2>
-              {["txt", "srt", "vtt"].map((type) => (
-                <button
-                  key={type}
-                  disabled={!job.rows.length}
-                  onClick={() => download(job.rows, file.name, type)}
-                >
-                  <Download />
-                  {type.toUpperCase()}
-                </button>
-              ))}
+              <button aria-pressed={!notes} onClick={() => showNotes(false)}>
+                <Captions />
+                Transcript
+              </button>
+              <button aria-pressed={notes} onClick={() => showNotes(true)}>
+                <NotebookPen />
+                Notes
+              </button>
             </div>
-            <div className="row">
-              <Search />
-              <input
-                aria-label="Search transcript"
-                placeholder="Find a word or phrase"
-                value={q}
-                onChange={(e) => Q(e.target.value)}
-              />
-            </div>
-            <div className="localRows">
-              {hits.map((x, i) => (
-                <button
-                  key={i}
-                  className={
-                    "hit " + (pos >= x.start && pos < x.end ? "selected" : "")
-                  }
-                  onClick={() => {
-                    player.current.currentTime = x.start;
-                    player.current.play().catch(() => {});
-                  }}
-                >
-                  <em>{clock(x.start)}</em>
-                  <span>{x.text}</span>
-                </button>
-              ))}
-              {!hits.length && (
-                <p>
-                  {q
-                    ? "No matches"
-                    : "Timestamped text will appear here as each section finishes."}
-                </p>
+            <div hidden={!notes}>
+              {id && (
+                <Notebook
+                  key={id.split("-")[0]}
+                  fileKey={id.split("-")[0]}
+                  player={player}
+                  go={go}
+                  clock={clock}
+                  cache={cache}
+                  name={file.name}
+                />
               )}
+            </div>
+            <div hidden={notes}>
+              <div className="row export">
+                <small>{job.rows.length} segments</small>
+                {["txt", "srt", "vtt"].map((type) => (
+                  <button
+                    key={type}
+                    disabled={!job.rows.length}
+                    onClick={() => download(job.rows, file.name, type)}
+                  >
+                    <Download />
+                    {type.toUpperCase()}
+                  </button>
+                ))}
+              </div>
+              <div className="row">
+                <Search />
+                <input
+                  aria-label="Search transcript"
+                  placeholder="Find a word or phrase"
+                  value={q}
+                  onChange={(e) => Q(e.target.value)}
+                />
+              </div>
+              <div className="row sub">
+                <small>
+                  {q ? hits.length + " matches" : "Click a timestamp to play"}
+                </small>
+                <button aria-pressed={follow} onClick={() => track(!follow)}>
+                  Follow {follow ? "on" : "off"}
+                </button>
+              </div>
+              <div className="localRows" ref={list}>
+                {hits.map((x, i) => (
+                  <button
+                    key={i}
+                    className={
+                      "hit " + (pos >= x.start && pos < x.end ? "selected" : "")
+                    }
+                    onClick={() => {
+                      go(x.start);
+                    }}
+                  >
+                    <em>{clock(x.start)}</em>
+                    <span>{x.text}</span>
+                  </button>
+                ))}
+                {!hits.length && (
+                  <p>
+                    {q
+                      ? "No matches"
+                      : "Timestamped text will appear here as each section finishes."}
+                  </p>
+                )}
+              </div>
             </div>
           </article>
         </div>
