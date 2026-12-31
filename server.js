@@ -438,11 +438,6 @@ from videos v where owner=? order by created desc`,
       check(method === "POST", "Unknown route", 404);
       switch (action) {
         case "study": {
-          check(
-            process.env.OLLAMA_URL,
-            "Start with AI enabled to generate notes.",
-            400,
-          );
           const rows = all(
             "select start,text from cues where video=? order by start",
             id,

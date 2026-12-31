@@ -9,3 +9,7 @@ public/app.*
 *.log
 __pycache__/
 
+
+example/*.mp4
+example/*/
+build-queue/

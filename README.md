@@ -1,6 +1,6 @@
 # StreamVault AI
 
-**Try the demo** &mdash; Choose Explore sample lessons and search for closures. The result at 00:12 opens the explanation. Samples are generated from source. The hosted profile runs keyword search and direct transcript excerpts without a model. Install Ollama locally for Qwen.
+[**Open the hosted demo**](https://streamvault-ai.onrender.com/) &mdash; Choose Explore sample lessons and search for closures. The result at 00:12 opens the explanation. Samples are generated from source. The hosted profile runs keyword search, direct transcript excerpts and extractive study cards without a model. Install Ollama locally for Qwen.
 
 [Benchmarks](BENCHMARKS.md) | [Security and limits](SECURITY.md)
 

@@ -44,8 +44,8 @@ async function processVideo(v) {
       });
       active.on("error", reject);
       active.on("close", (code) =>
-        code
-          ? reject(Error(log.slice(-600) || "Process stopped"))
+        code !== 0
+          ? reject(Error(log.slice(-1800) || "Process stopped"))
           : resolve(log),
       );
     });
@@ -155,7 +155,11 @@ async function processVideo(v) {
       "-use_timeline",
       "1",
       "-adaptation_sets",
-      "id=0,streams=v" + (audio ? " id=1,streams=a" : ""),
+      // FFmpeg 5 rejects a shared DASH set if even-pixel scaling rounds
+      // the display ratio (e.g. 854x480 vs 1280x720). Isolate video
+      // representations while retaining one adaptive HLS master playlist.
+      levels.map((_, index) => "id=" + index + ",streams=" + index).join(" ") +
+        (audio ? " id=" + levels.length + ",streams=a" : ""),
       "-hls_playlist",
       "1",
       "manifest.mpd",

@@ -129,7 +129,56 @@ export async function search(owner, { video, q, ask }) {
   }
   return { semantic, hits, answer };
 }
+// Select transcript excerpts by term frequency and inverse document frequency.
+// Each answer is a verbatim term, so no external model or account is required.
+export function studyCards(rows) {
+  const ignore = new Set(
+    "there their than with that when this from after before where which into about have also then these they them will what each example your always while during those would some even again same".split(
+      " ",
+    ),
+  );
+  const docs = rows.map((row) => {
+    const words = row.text.match(/[\p{L}\p{M}\d]+/gu) || [];
+    return {
+      row,
+      terms: words.filter((x) => x.length >= 4 && !ignore.has(x.toLowerCase())),
+    };
+  });
+  const counts = new Map();
+  for (const doc of docs)
+    for (const word of new Set(doc.terms.map((x) => x.toLowerCase())))
+      counts.set(word, (counts.get(word) || 0) + 1);
+  let cards = [];
+  for (let i = 0; i < docs.length; i += Math.ceil(docs.length / 30)) {
+    let group = docs.slice(i, i + Math.ceil(docs.length / 30)),
+      best = null;
+    for (const { row, terms } of group) {
+      const freq = new Map();
+      for (const term of terms) freq.set(term, (freq.get(term) || 0) + 1);
+      for (const [term, n] of freq) {
+        const score =
+          n *
+          Math.log(1 + docs.length / counts.get(term.toLowerCase())) *
+          (1 + Math.min(10, term.length) / 20);
+        if (!best || score > best.score) best = { score, row, term };
+      }
+    }
+    if (best) {
+      let { row, term } = best;
+      cards.push({
+        start: row.start,
+        title: row.text.split(/\s+/).slice(0, 5).join(" ") + "…",
+        question: row.text.replace(new RegExp(term, "giu"), "_____"),
+        answer: term,
+        summary: row.text,
+        extractive: true,
+      });
+    }
+  }
+  return cards;
+}
 export async function study(rows) {
+  if (!process.env.OLLAMA_URL) return studyCards(rows);
   let chapters = [];
   for (let i = 0; i < rows.length; ) {
     let group = rows.slice(i, i + 40);

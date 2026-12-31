@@ -36,23 +36,25 @@ export default function Study({ id, seek, clock }) {
   return (
     <>
       <p>
-        Generate chapter notes and recall questions from the caption track with
-        your local model.
+        Review timed excerpts and test your recall. Select a question to reveal
+        the answer.
       </p>
       <button onClick={generate} disabled={busy}>
         {busy ? "Reading captions…" : "Generate study guide"}
       </button>
-      {guide && <button onClick={download}>Export Markdown</button>}
+      {guide?.length === 0 && <p>No suitable captions for study cards.</p>}
+      {guide?.length > 0 && <button onClick={download}>Export Markdown</button>}
       {guide?.map((x) => (
         <article key={x.start}>
           <button className="hit" onClick={() => seek(id, x.start)}>
             <em>{clock(x.start)}</em>
             {x.title}
           </button>
-          <p>{x.summary}</p>
+          {!x.extractive && <p>{x.summary}</p>}
           <details>
             <summary>{x.question}</summary>
             {x.answer}
+            {x.extractive && <p>{x.summary}</p>}
           </details>
         </article>
       ))}
