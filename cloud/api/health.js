@@ -1,0 +1,1 @@
+export default function health(req,res){res.setHeader('Cache-Control','no-store');res.json({service:'streamvault-delivery',privateStorage:Boolean(process.env.BLOB_READ_WRITE_TOKEN),region:process.env.VERCEL_REGION||'local'})}
