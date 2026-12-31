@@ -6,6 +6,14 @@
 
 A local, single-host video workspace. Tested with Node 24.13, Chrome and Windows x64. Use trusted videos only. This version is for development and demonstrations.
 
+## Long recordings on this device
+
+Open [Transcribe a lecture](https://streamvault-ai.onrender.com/local) in desktop Chrome or Edge. Choose a local video or audio file, select its spoken language or auto-detection, then click **Transcribe**. No sign-in is required. The 64 MiB and five-minute hosted limits apply only to server uploads. This mode keeps the media on your computer and runs quantized multilingual Whisper Tiny in a browser worker. Processing speed and supported codecs depend on your device. Check machine-generated text against the recording.
+
+The first run needs an internet connection for the model and runtime. Leave the tab open during inference. Watch alongside the transcript, search for a phrase, click a timestamp, or export TXT, SRT or WebVTT. The browser saves completed 24-second sections in IndexedDB. To resume after closing the tab, reopen the page in the same browser profile, choose the same file and language and click **Resume**. Clearing browser data removes progress. On shared computers use **Clear saved transcript** after export. Device transcripts do not sync with the cloud library or its Ask tool.
+
+Docker builds the engine automatically. For a native install run `npm ci`, then `npm run device` from the repository root with curl installed, followed by `npm start`. Use localhost or HTTPS for browser storage and WebCodecs. The model comes from [Xenova/whisper-tiny](https://huggingface.co/Xenova/whisper-tiny).
+
 ## Start here
 
 On this Windows machine, double-click **Start-StreamVault.cmd**. For local Qwen, close that server and use **Start-With-AI.cmd** instead. Keep the terminal open. Both launchers open http://127.0.0.1:4390 after setup. Press Ctrl+C to stop. Do not run both simultaneously.

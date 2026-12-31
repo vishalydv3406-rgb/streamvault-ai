@@ -9,6 +9,7 @@
     "start": "npm run build && node server.js",
     "demo": "node scripts/demo.js",
     "ai": "npm run build && node scripts/ai.js",
+    "device": "npm install --prefix device --no-audit --no-fund --ignore-scripts && node device/assets.mjs && esbuild device/worker.js --bundle --platform=browser --format=esm --minify --outfile=public/engine/worker.js",
     "benchmark": "node tests/large.js"
   },
   "keywords": [],

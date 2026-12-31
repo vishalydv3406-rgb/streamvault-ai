@@ -67,6 +67,72 @@ try {
   console.log(result);
   if (result.count !== 15 || !result.words.trim())
     throw Error("Missing windows or words");
+  // Exercise the actual player with spoken video at the beginning and after 05:00.
+  const video = process.env.DATA_DIR + "/lecture.webm";
+  execFileSync("ffmpeg", [
+    "-loglevel",
+    "error",
+    "-f",
+    "lavfi",
+    "-i",
+    "color=s=160x90:r=1:d=360",
+    "-i",
+    "voice-check.mp4",
+    "-filter_complex",
+    "[1:a]asplit[x][y];[y]adelay=314000:all=1[z];[x][z]amix=inputs=2:normalize=0,apad[out]",
+    "-map",
+    "0:v",
+    "-map",
+    "[out]",
+    "-t",
+    "360",
+    "-c:v",
+    "libvpx",
+    "-c:a",
+    "libopus",
+    video,
+  ]);
+  const writes = [];
+  page.on("request", (r) => {
+    if (r.method() !== "GET") writes.push(r.method());
+  });
+  async function choose() {
+    await page.reload();
+    await page.setInputFiles("input[type=file]", video);
+    await page.getByLabel("Spoken language").selectOption("en");
+  }
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  await choose();
+  await button("Transcribe").click();
+  await page.locator(".hit").first().waitFor({ timeout: 120000 });
+  await button("Pause").click();
+  await choose();
+  await button("Resume").click();
+  await page
+    .getByText("Transcript complete", { exact: true })
+    .waitFor({ timeout: 120000 });
+  const rows = await page.locator(".hit").allTextContents();
+  console.log("Video rows", JSON.stringify(rows));
+  if (
+    !rows.some((x) => x.startsWith("00:05:")) ||
+    !rows.some((x) => x.startsWith("00:00:")) ||
+    writes.length
+  )
+    throw Error("Missing speech before or after resume, or unexpected upload");
+  const term = (await page.locator(".hit span").last().innerText()).split(
+    " ",
+  )[0];
+  await page.getByLabel("Search transcript").fill(term);
+  await page.locator(".hit").last().click();
+  if ((await page.locator("video").evaluate((v) => v.currentTime)) < 300)
+    throw Error("Seek failed");
+  for (const type of ["TXT", "SRT", "VTT"]) {
+    const download = page.waitForEvent("download", { timeout: 5000 });
+    await button(type).click();
+    if (!statSync(await (await download).path()).size)
+      throw Error("Empty export");
+  }
+  console.log("Video resume, search, seek and all exports passed");
   writeFileSync("/tmp/device-ok", "passed");
 } catch (e) {
   console.error(e);

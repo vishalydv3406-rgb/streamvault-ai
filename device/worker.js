@@ -57,7 +57,14 @@ async function audio(sink, start, end) {
     throw Error(
       "No decodable audio in this section. Try an MP4 with AAC audio, WebM or WAV.",
     );
-  return peak < 0.0005 ? null : pcm;
+  if (peak < 0.0005) return null;
+  // Avoid long silent tails and give speech at the first frame a short lead-in.
+  let last = pcm.length - 1;
+  while (last > 0 && Math.abs(pcm[last]) < 0.0005) last--;
+  const speech = pcm.subarray(0, last + rate / 2);
+  const padded = new Float32Array(speech.length + rate / 2);
+  padded.set(speech, rate / 2);
+  return padded;
 }
 let ack;
 onmessage = async ({ data }) => {
@@ -122,8 +129,8 @@ onmessage = async ({ data }) => {
           : [{ timestamp: [0, b - a], text: result.text }];
         for (const part of parts) {
           const text = part.text.trim(),
-            s = a + (part.timestamp[0] ?? 0),
-            e = Math.min(b, a + (part.timestamp[1] ?? b - a));
+            s = Math.max(a, a + (part.timestamp[0] ?? 0) - 0.5),
+            e = Math.min(b, a + (part.timestamp[1] ?? pcm.length / rate) - 0.5);
           if (!text || e <= s || /^\[.*\]$/.test(text)) continue;
           if ((s + e) / 2 >= start && (s + e) / 2 < end)
             rows.push({
